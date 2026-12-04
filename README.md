@@ -34,3 +34,5 @@ npm run build
 
 ## État actuel
 L'interface d'authentification OTP est raccordée au client Supabase. Le tableau de bord reste une structure d'interface : aucune valeur financière, aucun paiement, retrait, bonus ou transaction n'est simulé ou confirmé. Les règles de progression et les interactions blockchain restent à implémenter après validation métier et technique.
+
+Recompilation frontend - 04/12/2026.
