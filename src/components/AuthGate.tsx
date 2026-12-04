@@ -80,7 +80,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
       </form>
     </>}
     {step === "otp" && <form onSubmit={verifyCode} className="auth-form">
-      <label>Code de vérification<input value={code} onChange={e=>setCode(e.target.value.replace(/\\D/g,"").slice(0,6))} placeholder="Code à 6 chiffres" inputMode="numeric" autoComplete="one-time-code" minLength={6} maxLength={6} required /></label>
+      <label>Code de vérification<input value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,"").slice(0,6))} placeholder="Code à 6 chiffres" inputMode="numeric" autoComplete="one-time-code" minLength={6} maxLength={6} required /></label>
       <button className="auth-submit" disabled={busy || code.length!==6}>{busy ? "Vérification…" : "Valider et accéder à mon espace"}</button>
       <button type="button" className="auth-secondary" onClick={resend} disabled={busy}>Renvoyer le code</button>
       <button type="button" className="auth-back" onClick={()=>{setStep("details");setCode("");setError("");setMessage("");}}>Changer d'adresse e-mail</button>
