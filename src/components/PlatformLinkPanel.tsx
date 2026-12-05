@@ -7,6 +7,7 @@ type AccessData = {
   pointFocalCommunityLinkEnabled: boolean;
   pointFocalCommunityLink?: string | null;
   matrixKmLinkEnabled: boolean;
+  matrixKmLink?: string | null;
   ordinaryMatrixLinkEnabled: boolean;
   ordinaryMatrixLinkBlocked?: boolean;
 };
@@ -184,6 +185,13 @@ export default function PlatformLinkPanel() {
         <div className="platform-personal-link">
           <span>Votre lien personnel POINT FOCAL APP</span>
           <a href={access.pointFocalCommunityLink} target="_blank" rel="noopener noreferrer">{access.pointFocalCommunityLink}</a>
+        </div>
+      )}
+      {access?.matrixKmLink && (
+        <div className="platform-personal-link">
+          <span>Votre lien personnel POINT FOCAL MATRIX KM</span>
+          <a href={access.matrixKmLink} target="_blank" rel="noopener noreferrer">{access.matrixKmLink}</a>
+          <small>Ce lien transmet automatiquement votre code de parrainage MATRIX.</small>
         </div>
       )}
       {access?.status === "verified" && !access.pointFocalCommunityLink && (
