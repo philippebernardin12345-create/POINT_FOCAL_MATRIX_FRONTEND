@@ -12,7 +12,6 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   const [name, setName] = useState("");
   const [sponsor, setSponsor] = useState("");
   const [walletAddress, setWalletAddress] = useState("");
-  const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -27,7 +26,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     return () => { alive = false; authListener.subscription.unsubscribe(); };
   }, []);
 
-  const sendCode = async (event: FormEvent<HTMLFormElement>) => {
+  const sendLink = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!supabase) return;
     setBusy(true); setError(""); setMessage("");
@@ -42,17 +41,17 @@ export default function AuthGate({ children }: { children: ReactNode }) {
       : { shouldCreateUser: false };
     const { error: authError } = await supabase.auth.signInWithOtp({ email: normalizedEmail, options });
     if (authError) setError(mode === "login" ? "Connexion impossible. Vérifiez l'adresse ou choisissez Inscription." : authError.message);
-    else { setEmail(normalizedEmail); setStep("otp"); setMessage("Un code à usage unique a été envoyé à votre adresse e-mail."); }
+    else { setEmail(normalizedEmail); setStep("otp"); setMessage("Un lien de connexion vient d’être envoyé. Ouvrez votre boîte e-mail et cliquez sur ce lien pour accéder à votre espace."); }
     setBusy(false);
   };
 
-  const verifyCode = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const checkMagicLinkSession = async () => {
     if (!supabase) return;
     setBusy(true); setError(""); setMessage("");
-    const { data, error: authError } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token: code, type: "email" });
-    if (authError) setError("Code invalide ou expiré. Vérifiez-le ou demandez-en un nouveau.");
-    else { setSession(data.session); setMessage("Connexion réussie."); }
+    const { data, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError) setError("Impossible de vérifier la connexion. Ouvrez le lien reçu dans le même navigateur.");
+    else if (data.session) { setSession(data.session); setMessage("Connexion réussie."); }
+    else setMessage("La connexion n’est pas encore détectée. Cliquez d’abord sur le lien reçu par e-mail, puis revenez ici.");
     setBusy(false);
   };
 
@@ -60,7 +59,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     if (!supabase) return;
     setBusy(true); setError("");
     const { error: authError } = await supabase.auth.signInWithOtp({ email: email.trim().toLowerCase(), options: { shouldCreateUser: mode === "signup" } });
-    if (authError) setError(authError.message); else setMessage("Un nouveau code vient d'être envoyé.");
+    if (authError) setError(authError.message); else setMessage("Un nouveau lien de connexion vient d’être envoyé. Ouvrez-le dans votre boîte e-mail.");
     setBusy(false);
   };
 
@@ -76,22 +75,22 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   return <main className="auth-screen"><section className="auth-card">
     <div className="auth-brand">PF<span>M</span></div><div className="eyebrow">ESPACE MEMBRE · BNB SMART CHAIN</div>
     <h1>{step === "otp" ? "Vérifiez votre e-mail" : "Bienvenue dans votre espace"}</h1>
-    <p className="auth-intro">{step === "otp" ? <>Saisissez le code envoyé à <strong>{email}</strong>.</> : "Accédez à votre parcours avec votre adresse e-mail."}</p>
+    <p className="auth-intro">{step === "otp" ? <>Un lien de connexion a été envoyé à <strong>{email}</strong>. Ouvrez ce message et cliquez sur le lien pour accéder à votre espace.</> : "Accédez à votre parcours avec votre adresse e-mail."}</p>
     {step === "details" && <>
       <div className="auth-tabs"><button className={mode === "signup" ? "selected" : ""} onClick={() => {setMode("signup");setError("");setMessage("");}}>Inscription</button><button className={mode === "login" ? "selected" : ""} onClick={() => {setMode("login");setError("");setMessage("");}}>Connexion</button></div>
-      <form onSubmit={sendCode} className="auth-form">
+      <form onSubmit={sendLink} className="auth-form">
         {mode === "signup" && <><label>Nom d'affichage<input value={name} onChange={e=>setName(e.target.value)} placeholder="Votre nom" maxLength={80} required /></label><label>Code du parrain <span className="optional">(facultatif pour la racine)</span><input value={sponsor} onChange={e=>setSponsor(e.target.value.toUpperCase())} placeholder="8 caractères" maxLength={8} /></label><label>Adresse USDT (BNB Smart Chain · BEP-20)<input value={walletAddress} onChange={e=>setWalletAddress(e.target.value.trim())} placeholder="0x…" autoComplete="off" spellCheck={false} minLength={42} maxLength={42} pattern="0x[0-9a-fA-F]{40}" title="Saisissez une adresse BEP-20 de 42 caractères : 0x suivi de 40 caractères hexadécimaux." required /></label><p className="auth-intro">Adresse obligatoire : 42 caractères au total, commençant par 0x.</p></>}
         <label>Adresse e-mail<input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="vous@exemple.com" autoComplete="email" required /></label>
-        <button className="auth-submit" disabled={busy}>{busy ? "Veuillez patienter…" : "Recevoir mon code"}</button>
+        <button className="auth-submit" disabled={busy}>{busy ? "Veuillez patienter…" : "Recevoir mon lien de connexion"}</button>
       </form>
     </>}
-    {step === "otp" && <form onSubmit={verifyCode} className="auth-form">
-      <label>Code de vérification<input value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,"").slice(0,6))} placeholder="Code à 6 chiffres" inputMode="numeric" autoComplete="one-time-code" minLength={6} maxLength={6} required /></label>
-      <button className="auth-submit" disabled={busy || code.length!==6}>{busy ? "Vérification…" : "Valider et accéder à mon espace"}</button>
-      <button type="button" className="auth-secondary" onClick={resend} disabled={busy}>Renvoyer le code</button>
-      <button type="button" className="auth-back" onClick={()=>{setStep("details");setCode("");setError("");setMessage("");}}>Changer d'adresse e-mail</button>
-    </form>}
+    {step === "otp" && <div className="auth-form">
+      <div className="auth-message" role="status">Consultez votre boîte e-mail, ouvrez le message de POINT FOCAL MATRIX, puis cliquez sur le lien de connexion. Vous serez redirigé automatiquement vers votre espace.</div>
+      <button type="button" className="auth-submit" onClick={checkMagicLinkSession} disabled={busy}>{busy ? "Vérification…" : "J’ai cliqué sur le lien"}</button>
+      <button type="button" className="auth-secondary" onClick={resend} disabled={busy}>Renvoyer le lien</button>
+      <button type="button" className="auth-back" onClick={()=>{setStep("details");setError("");setMessage("");}}>Changer d'adresse e-mail</button>
+    </div>}
     {error && <div className="auth-error" role="alert">{error}</div>}{message && <div className="auth-message" role="status">{message}</div>}
-    <div className="auth-footnote">Connexion sans mot de passe · Code personnel à usage unique</div>
+    <div className="auth-footnote">Connexion sécurisée sans mot de passe · Lien personnel à usage unique</div>
   </section></main>;
 }
