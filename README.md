@@ -16,10 +16,27 @@ Créer les variables d'environnement du frontend à partir de `.env.example` :
 
 Le frontend doit utiliser le projet Supabase dédié POINT FOCAL MATRIX, jamais la base du projet POINT FOCAL indépendant.
 
-## Authentification e-mail OTP
-L'inscription et la connexion utilisent un lien magique envoyé par e-mail. Dans Supabase Dashboard > Authentication > Email Templates, le modèle Magic Link doit contenir le lien de confirmation `{{ .ConfirmationURL }}`. Après clic, Supabase redirige l'utilisateur vers le frontend, qui récupère automatiquement la session. L'interface ne demande aucun code à six chiffres.
+## Authentification par e-mail et mot de passe
 
-L'inscription transmet au déclencheur de création de profil les métadonnées `display_name` et, si fourni, `sponsor_code`. Le code parrain est validé par la base. Le profil et le code membre sont générés par le déclencheur SQL.
+Le parcours membre utilise :
+1. Inscription avec nom d'affichage, adresse e-mail, mot de passe, confirmation du mot de passe et adresse USDT BEP-20.
+2. Confirmation obligatoire de l'adresse e-mail par un lien envoyé par Supabase.
+3. Connexion avec adresse e-mail et mot de passe.
+4. Récupération du mot de passe par un lien e-mail, puis définition d'un nouveau mot de passe dans l'application.
+
+Le formulaire transmet au déclencheur de création de profil les métadonnées `display_name`, `wallet_address`, `wallet_network: "BEP-20"` et, si fourni, `sponsor_code`. Le code parrain est validé par la base. Le profil et le code membre sont générés par le déclencheur SQL.
+
+## Réglages Supabase Auth requis
+
+Dans le projet Supabase POINT FOCAL MATRIX :
+- Activer la confirmation des adresses e-mail (« Confirm email »).
+- Définir l'URL du site sur le domaine de production du frontend, prévu : `https://matrix.pointfocalapp.com`.
+- Ajouter cette URL aux URL de redirection autorisées. Ajouter également l'URL locale de développement si nécessaire.
+- Vérifier le modèle e-mail « Confirm signup » : il doit utiliser le lien de confirmation Supabase.
+- Vérifier le modèle e-mail « Reset password » pour la récupération du mot de passe.
+- Configurer un SMTP de production avant l'ouverture publique afin d'assurer une bonne délivrabilité des e-mails.
+
+Les liens de confirmation et de récupération redirigent vers l'origine du frontend qui a initié la demande.
 
 ## Démarrage local
 ```bash
@@ -33,6 +50,6 @@ npm run build
 ```
 
 ## État actuel
-L'interface d'authentification par lien magique est raccordée au client Supabase. Le tableau de bord reste une structure d'interface : aucune valeur financière, aucun paiement, retrait, bonus ou transaction n'est simulé ou confirmé. Les règles de progression et les interactions blockchain restent à implémenter après validation métier et technique.
+L'interface utilise les appels Supabase Auth d'inscription avec mot de passe, de connexion par mot de passe, de récupération par e-mail et de mise à jour du mot de passe. Les réglages Auth du tableau de bord Supabase et les modèles e-mail doivent être vérifiés séparément avant le test complet en production.
 
-Recompilation frontend - 04/12/2026.
+Le tableau de bord reste une structure d'interface : aucune valeur financière, aucun paiement, retrait, bonus ou transaction n'est simulé ou confirmé. Les règles de progression et les interactions blockchain restent à implémenter après validation métier et technique.
