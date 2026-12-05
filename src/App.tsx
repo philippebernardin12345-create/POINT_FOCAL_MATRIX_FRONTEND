@@ -73,7 +73,19 @@ const communityLabels: Record<string, { button: string; subtitle: string }> = {
 
 function App() {
   const [active, setActive] = useState<SectionId>("overview");
-  const [menuOpen, setMenuOpen] = useState(false);\n  const [language, setLanguage] = useState(() => {\n    const saved = localStorage.getItem("pfm-language");\n    if (saved && languages.some(([code]) => code === saved)) return saved;\n    const browser = navigator.language?.split("-")[0] || "fr";\n    return languages.some(([code]) => code === browser) ? browser : "fr";\n  });\n  const communityText = communityLabels[language] || communityLabels.fr;\n  useEffect(() => {\n    localStorage.setItem("pfm-language", language);\n    document.documentElement.lang = language;\n    document.documentElement.dir = ["ar", "ur"].includes(language) ? "rtl" : "ltr";\n  }, [language]);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [language, setLanguage] = useState(() => {
+    const saved = localStorage.getItem("pfm-language");
+    if (saved && languages.some(([code]) => code === saved)) return saved;
+    const browser = navigator.language?.split("-")[0] || "fr";
+    return languages.some(([code]) => code === browser) ? browser : "fr";
+  });
+  const communityText = communityLabels[language] || communityLabels.fr;
+  useEffect(() => {
+    localStorage.setItem("pfm-language", language);
+    document.documentElement.lang = language;
+    document.documentElement.dir = ["ar", "ur"].includes(language) ? "rtl" : "ltr";
+  }, [language]);
 
   const selectSection = (id: SectionId) => {
     setActive(id);
@@ -119,6 +131,12 @@ function App() {
           <button className="mobile-menu" onClick={() => setMenuOpen(!menuOpen)} aria-label="Ouvrir le menu">☰</button>
           <div className="breadcrumb">Espace membre <span>/</span> {titles[active]}</div>
           <div className="topbar-right">
+            <label className="language-control" aria-label="Langue de l’interface">
+              <span>文</span>
+              <select value={language} onChange={(event) => setLanguage(event.target.value)} aria-label="Choisir la langue">
+                {languages.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+              </select>
+            </label>
             <span className="chain-pill"><i /> BNB SMART CHAIN</span>
             <div className="avatar">M</div>
           </div>
@@ -153,7 +171,12 @@ function Overview({ onNavigate }: { onNavigate: (id: SectionId) => void }) {
           <div className="hero-kicker">VOTRE PARCOURS COMMENCE ICI</div>
           <h2>Construisez votre progression,<br /><em>étape après étape.</em></h2>
           <p>Retrouvez vos informations, vos paiements et votre évolution dans un seul espace.</p>
-          <div className="hero-actions">\n            <button className="primary-button" onClick={() => onNavigate("level")}>Voir mon parcours <span>→</span></button>\n            <a className="community-button" href={communityUrl} target="_blank" rel="noopener noreferrer">\n              <strong>{communityText.button}</strong><small>{communityText.subtitle}</small>\n            </a>\n          </div>
+          <div className="hero-actions">
+            <button className="primary-button" onClick={() => onNavigate("level")}>Voir mon parcours <span>→</span></button>
+            <a className="community-button" href={communityUrl} target="_blank" rel="noopener noreferrer">
+              <strong>{communityText.button}</strong><small>{communityText.subtitle}</small>
+            </a>
+          </div>
         </div>
         <div className="hero-orbit" aria-hidden="true">
           <div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="orbit-core">PF</div>
@@ -215,6 +238,7 @@ function SectionPage({ section }: { section: SectionId }) {
       <div className="eyebrow">MODULE EN PRÉPARATION</div>
       <h2>{titles[section]}</h2>
       <p>{descriptions[section]}</p>
+      {section === "point-focal" && <a className="community-button community-button-large" href={communityUrl} target="_blank" rel="noopener noreferrer"><strong>{communityText.button}</strong><small>{communityText.subtitle}</small></a>}
       <div className="module-status"><span /> Interface en construction — connexion backend à venir</div>
     </section>
   );
