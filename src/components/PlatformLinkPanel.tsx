@@ -177,7 +177,7 @@ export default function PlatformLinkPanel() {
       <p>Associez votre compte POINT FOCAL APP à votre compte MATRIX. Le système vérifie le même parrain sur les deux plateformes avant d’activer les liens.</p>
 
       <div className="platform-link-status">
-        <div><span>Communauté POINT FOCAL APP</span><strong>{loading ? "Vérification…" : access?.pointFocalCommunityLinkEnabled ? "Accès autorisé" : access ? "Non associé" : "Non vérifié"}</strong></div>
+        <div><span>Communauté POINT FOCAL APP</span><strong>{loading ? "Vérification…" : access?.pointFocalCommunityLinkEnabled ? "Accès autorisé" : access?.status === "pending" ? "Vérification en attente" : access ? "Non associé" : "Non vérifié"}</strong></div>
         <div><span>POINT FOCAL MATRIX KM</span><strong>{loading ? "Vérification…" : access?.matrixKmLinkEnabled ? "Accès autorisé" : access ? "En attente" : "Non vérifié"}</strong></div>
         <div><span>Lien MATRIX ordinaire</span><strong>{loading ? "Vérification…" : access?.ordinaryMatrixLinkEnabled ? "Autorisé" : access ? "Bloqué" : "Non vérifié"}</strong></div>
       </div>
@@ -193,6 +193,9 @@ export default function PlatformLinkPanel() {
           <a href={access.matrixKmLink} target="_blank" rel="noopener noreferrer">{access.matrixKmLink}</a>
           <small>Ce lien transmet automatiquement votre code de parrainage MATRIX.</small>
         </div>
+      )}
+      {access?.status === "pending" && (
+        <div className="auth-message" role="status">Votre demande d’association est enregistrée, mais le parrainage commun n’est pas encore confirmé. Si votre parrain n’a pas encore associé ses deux comptes, la validation pourra être relancée après son association. Vous pouvez aussi vous reconnecter avec le bon compte APP si nécessaire.</div>
       )}
       {access?.status === "verified" && !access.pointFocalCommunityLink && (
         <div className="auth-message" role="status">Votre association est vérifiée. Le lien personnel APP apparaîtra lorsque POINT FOCAL APP aura activé votre lien d’invitation.</div>
