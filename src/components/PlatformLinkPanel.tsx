@@ -112,13 +112,13 @@ export default function PlatformLinkPanel() {
       <p>Associez votre compte POINT FOCAL APP à votre compte MATRIX. Le système vérifie le même parrain sur les deux plateformes avant d’activer les liens.</p>
 
       <div className="platform-link-status">
-        <div><span>Communauté POINT FOCAL APP</span><strong>{loading ? "Vérification…" : access?.pointFocalCommunityLinkEnabled ? "Lien actif" : "Non associé"}</strong></div>
-        <div><span>POINT FOCAL MATRIX KM</span><strong>{loading ? "Vérification…" : access?.matrixKmLinkEnabled ? "Lien actif" : "En attente"}</strong></div>
-        <div><span>Lien MATRIX ordinaire</span><strong>{loading ? "Vérification…" : access?.ordinaryMatrixLinkEnabled ? "Autorisé" : "Bloqué"}</strong></div>
+        <div><span>Communauté POINT FOCAL APP</span><strong>{loading ? "Vérification…" : access?.pointFocalCommunityLinkEnabled ? "Accès autorisé" : access ? "Non associé" : "Non vérifié"}</strong></div>
+        <div><span>POINT FOCAL MATRIX KM</span><strong>{loading ? "Vérification…" : access?.matrixKmLinkEnabled ? "Accès autorisé" : access ? "En attente" : "Non vérifié"}</strong></div>
+        <div><span>Lien MATRIX ordinaire</span><strong>{loading ? "Vérification…" : access?.ordinaryMatrixLinkEnabled ? "Autorisé" : access ? "Bloqué" : "Non vérifié"}</strong></div>
       </div>
 
       {access?.status === "verified" ? (
-        <div className="auth-message" role="status">Association vérifiée. Votre lien communautaire APP et votre lien MATRIX KM sont activés. Le lien MATRIX ordinaire est désactivé.</div>
+        <div className="auth-message" role="status">Association vérifiée. Les droits d’accès à POINT FOCAL APP et à MATRIX KM sont autorisés. Le lien MATRIX ordinaire est bloqué.</div>
       ) : access?.status === "suspended" ? (
         <div className="auth-error" role="alert">Cette association est suspendue. Une vérification administrative est nécessaire.</div>
       ) : (
