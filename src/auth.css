@@ -38,3 +38,16 @@
 }
 
 .platform-turnstile { display: flex; justify-content: center; min-height: 66px; margin: 8px 0; }
+
+.platform-personal-link {
+  display: grid;
+  gap: 8px;
+  max-width: 720px;
+  margin: 18px auto;
+  padding: 16px;
+  border: 1px solid rgba(226,183,94,.28);
+  border-radius: 12px;
+  background: rgba(226,183,94,.06);
+}
+.platform-personal-link span { color: #cbd6e4; font-size: 11px; font-weight: 700; }
+.platform-personal-link a { color: #f0d18b; font-size: 12px; overflow-wrap: anywhere; }
