@@ -5,6 +5,7 @@ type AccessData = {
   status: "matrix_only" | "pending" | "verified" | "suspended" | string;
   pointFocalAccountLinked: boolean;
   pointFocalCommunityLinkEnabled: boolean;
+  pointFocalCommunityLink?: string | null;
   matrixKmLinkEnabled: boolean;
   ordinaryMatrixLinkEnabled: boolean;
   ordinaryMatrixLinkBlocked?: boolean;
@@ -179,6 +180,15 @@ export default function PlatformLinkPanel() {
         <div><span>POINT FOCAL MATRIX KM</span><strong>{loading ? "Vérification…" : access?.matrixKmLinkEnabled ? "Accès autorisé" : access ? "En attente" : "Non vérifié"}</strong></div>
         <div><span>Lien MATRIX ordinaire</span><strong>{loading ? "Vérification…" : access?.ordinaryMatrixLinkEnabled ? "Autorisé" : access ? "Bloqué" : "Non vérifié"}</strong></div>
       </div>
+      {access?.pointFocalCommunityLink && (
+        <div className="platform-personal-link">
+          <span>Votre lien personnel POINT FOCAL APP</span>
+          <a href={access.pointFocalCommunityLink} target="_blank" rel="noopener noreferrer">{access.pointFocalCommunityLink}</a>
+        </div>
+      )}
+      {access?.status === "verified" && !access.pointFocalCommunityLink && (
+        <div className="auth-message" role="status">Votre association est vérifiée. Le lien personnel APP apparaîtra lorsque POINT FOCAL APP aura activé votre lien d’invitation.</div>
+      )}
 
       {access?.status === "verified" ? (
         <div className="auth-message" role="status">Association vérifiée. Les droits d’accès à POINT FOCAL APP et à MATRIX KM sont autorisés. Le lien MATRIX ordinaire est bloqué.</div>
