@@ -36,7 +36,7 @@ Dans le projet Supabase POINT FOCAL MATRIX :
 - Vérifier le modèle e-mail « Reset password » pour la récupération du mot de passe.
 - Configurer un SMTP de production avant l'ouverture publique afin d'assurer une bonne délivrabilité des e-mails.
 
-Les liens de confirmation et de récupération redirigent vers l'origine du frontend qui a initié la demande.
+L'inscription et la récupération transmettent explicitement l'origine du frontend comme URL de redirection. Cette origine doit figurer dans la liste des Redirect URLs autorisées de Supabase.
 
 ## Démarrage local
 ```bash
