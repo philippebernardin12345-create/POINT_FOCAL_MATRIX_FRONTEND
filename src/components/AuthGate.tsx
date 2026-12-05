@@ -8,9 +8,11 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [mode, setMode] = useState<AuthMode>("signup");
   const [step, setStep] = useState<"details" | "otp">("details");
+  const referralCodeFromUrl = new URLSearchParams(window.location.search).get("ref")?.trim().toUpperCase() ?? "";
+  const validReferralCodeFromUrl = /^[A-F0-9]{8}$/.test(referralCodeFromUrl) ? referralCodeFromUrl : "";
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
-  const [sponsor, setSponsor] = useState("");
+  const [sponsor, setSponsor] = useState(validReferralCodeFromUrl);
   const [walletAddress, setWalletAddress] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -79,7 +81,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     {step === "details" && <>
       <div className="auth-tabs"><button className={mode === "signup" ? "selected" : ""} onClick={() => {setMode("signup");setError("");setMessage("");}}>Inscription</button><button className={mode === "login" ? "selected" : ""} onClick={() => {setMode("login");setError("");setMessage("");}}>Connexion</button></div>
       <form onSubmit={sendLink} className="auth-form">
-        {mode === "signup" && <><label>Nom d'affichage<input value={name} onChange={e=>setName(e.target.value)} placeholder="Votre nom" maxLength={80} required /></label><label>Code du parrain <span className="optional">(facultatif pour la racine)</span><input value={sponsor} onChange={e=>setSponsor(e.target.value.toUpperCase())} placeholder="8 caractères" maxLength={8} /></label><label>Adresse USDT (BNB Smart Chain · BEP-20)<input value={walletAddress} onChange={e=>setWalletAddress(e.target.value.trim())} placeholder="0x…" autoComplete="off" spellCheck={false} minLength={42} maxLength={42} pattern="0x[0-9a-fA-F]{40}" title="Saisissez une adresse BEP-20 de 42 caractères : 0x suivi de 40 caractères hexadécimaux." required /></label><p className="auth-intro">Adresse obligatoire : 42 caractères au total, commençant par 0x.</p></>}
+        {mode === "signup" && <><label>Nom d'affichage<input value={name} onChange={e=>setName(e.target.value)} placeholder="Votre nom" maxLength={80} required /></label><label>Code du parrain <span className="optional">(facultatif pour la racine)</span><input value={sponsor} onChange={e=>setSponsor(e.target.value.toUpperCase())} placeholder="8 caractères" maxLength={8} readOnly={Boolean(validReferralCodeFromUrl)} />{validReferralCodeFromUrl && <small className="auth-intro">Code transmis par le lien personnel du parrain : il est verrouillé pour préserver la généalogie.</small>}</label><label>Adresse USDT (BNB Smart Chain · BEP-20)<input value={walletAddress} onChange={e=>setWalletAddress(e.target.value.trim())} placeholder="0x…" autoComplete="off" spellCheck={false} minLength={42} maxLength={42} pattern="0x[0-9a-fA-F]{40}" title="Saisissez une adresse BEP-20 de 42 caractères : 0x suivi de 40 caractères hexadécimaux." required /></label><p className="auth-intro">Adresse obligatoire : 42 caractères au total, commençant par 0x.</p></>}
         <label>Adresse e-mail<input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="vous@exemple.com" autoComplete="email" required /></label>
         <button className="auth-submit" disabled={busy}>{busy ? "Veuillez patienter…" : "Recevoir mon lien de connexion"}</button>
       </form>
