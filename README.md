@@ -17,7 +17,7 @@ Créer les variables d'environnement du frontend à partir de `.env.example` :
 Le frontend doit utiliser le projet Supabase dédié POINT FOCAL MATRIX, jamais la base du projet POINT FOCAL indépendant.
 
 ## Authentification e-mail OTP
-L'inscription et la connexion utilisent un code à usage unique envoyé par e-mail. Dans Supabase Dashboard > Authentication > Email Templates, le modèle Magic Link doit afficher le code avec `{{ .Token }}` pour permettre la saisie du code dans l'interface.
+L'inscription et la connexion utilisent un lien magique envoyé par e-mail. Dans Supabase Dashboard > Authentication > Email Templates, le modèle Magic Link doit contenir le lien de confirmation `{{ .ConfirmationURL }}`. Après clic, Supabase redirige l'utilisateur vers le frontend, qui récupère automatiquement la session. L'interface ne demande aucun code à six chiffres.
 
 L'inscription transmet au déclencheur de création de profil les métadonnées `display_name` et, si fourni, `sponsor_code`. Le code parrain est validé par la base. Le profil et le code membre sont générés par le déclencheur SQL.
 
@@ -33,6 +33,6 @@ npm run build
 ```
 
 ## État actuel
-L'interface d'authentification OTP est raccordée au client Supabase. Le tableau de bord reste une structure d'interface : aucune valeur financière, aucun paiement, retrait, bonus ou transaction n'est simulé ou confirmé. Les règles de progression et les interactions blockchain restent à implémenter après validation métier et technique.
+L'interface d'authentification par lien magique est raccordée au client Supabase. Le tableau de bord reste une structure d'interface : aucune valeur financière, aucun paiement, retrait, bonus ou transaction n'est simulé ou confirmé. Les règles de progression et les interactions blockchain restent à implémenter après validation métier et technique.
 
 Recompilation frontend - 04/12/2026.
