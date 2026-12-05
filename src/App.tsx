@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 type SectionId =
   | "overview"
@@ -38,9 +38,42 @@ const titles: Record<SectionId, string> = {
   "point-focal": "Le réseau mondial POINT FOCAL",
 };
 
+const communityUrl = "https://pointfocalapp.com";
+
+const languages = [
+  ["fr", "Français"], ["en", "English"], ["es", "Español"], ["pt", "Português"],
+  ["ar", "العربية"], ["hi", "हिन्दी"], ["zh", "中文"], ["bn", "বাংলা"],
+  ["ru", "Русский"], ["ja", "日本語"], ["pa", "ਪੰਜਾਬੀ"], ["de", "Deutsch"],
+  ["jv", "Basa Jawa"], ["ko", "한국어"], ["te", "తెలుగు"], ["mr", "मराठी"],
+  ["tr", "Türkçe"], ["ta", "தமிழ்"], ["ur", "اردو"], ["vi", "Tiếng Việt"],
+] as const;
+
+const communityLabels: Record<string, { button: string; subtitle: string }> = {
+  fr: { button: "Rejoindre POINT FOCAL", subtitle: "La communauté mondiale" },
+  en: { button: "Join POINT FOCAL", subtitle: "The global community" },
+  es: { button: "Unirse a POINT FOCAL", subtitle: "La comunidad mundial" },
+  pt: { button: "Juntar-se à POINT FOCAL", subtitle: "A comunidade mundial" },
+  ar: { button: "انضم إلى POINT FOCAL", subtitle: "المجتمع العالمي" },
+  hi: { button: "POINT FOCAL से जुड़ें", subtitle: "वैश्विक समुदाय" },
+  zh: { button: "加入 POINT FOCAL", subtitle: "全球社区" },
+  bn: { button: "POINT FOCAL-এ যোগ দিন", subtitle: "বিশ্বব্যাপী সম্প্রদায়" },
+  ru: { button: "Присоединиться к POINT FOCAL", subtitle: "Мировое сообщество" },
+  ja: { button: "POINT FOCALに参加", subtitle: "グローバルコミュニティ" },
+  pa: { button: "POINT FOCAL ਨਾਲ ਜੁੜੋ", subtitle: "ਗਲੋਬਲ ਭਾਈਚਾਰਾ" },
+  de: { button: "POINT FOCAL beitreten", subtitle: "Die globale Gemeinschaft" },
+  jv: { button: "Gabung POINT FOCAL", subtitle: "Komunitas global" },
+  ko: { button: "POINT FOCAL 가입하기", subtitle: "글로벌 커뮤니티" },
+  te: { button: "POINT FOCALలో చేరండి", subtitle: "ప్రపంచ సమాజం" },
+  mr: { button: "POINT FOCAL मध्ये सामील व्हा", subtitle: "जागतिक समुदाय" },
+  tr: { button: "POINT FOCAL'a katıl", subtitle: "Küresel topluluk" },
+  ta: { button: "POINT FOCAL-இல் சேருங்கள்", subtitle: "உலகளாவிய சமூகம்" },
+  ur: { button: "POINT FOCAL میں شامل ہوں", subtitle: "عالمی برادری" },
+  vi: { button: "Tham gia POINT FOCAL", subtitle: "Cộng đồng toàn cầu" },
+};
+
 function App() {
   const [active, setActive] = useState<SectionId>("overview");
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);\n  const [language, setLanguage] = useState(() => {\n    const saved = localStorage.getItem("pfm-language");\n    if (saved && languages.some(([code]) => code === saved)) return saved;\n    const browser = navigator.language?.split("-")[0] || "fr";\n    return languages.some(([code]) => code === browser) ? browser : "fr";\n  });\n  const communityText = communityLabels[language] || communityLabels.fr;\n  useEffect(() => {\n    localStorage.setItem("pfm-language", language);\n    document.documentElement.lang = language;\n    document.documentElement.dir = ["ar", "ur"].includes(language) ? "rtl" : "ltr";\n  }, [language]);
 
   const selectSection = (id: SectionId) => {
     setActive(id);
@@ -120,7 +153,7 @@ function Overview({ onNavigate }: { onNavigate: (id: SectionId) => void }) {
           <div className="hero-kicker">VOTRE PARCOURS COMMENCE ICI</div>
           <h2>Construisez votre progression,<br /><em>étape après étape.</em></h2>
           <p>Retrouvez vos informations, vos paiements et votre évolution dans un seul espace.</p>
-          <button className="primary-button" onClick={() => onNavigate("level")}>Voir mon parcours <span>→</span></button>
+          <div className="hero-actions">\n            <button className="primary-button" onClick={() => onNavigate("level")}>Voir mon parcours <span>→</span></button>\n            <a className="community-button" href={communityUrl} target="_blank" rel="noopener noreferrer">\n              <strong>{communityText.button}</strong><small>{communityText.subtitle}</small>\n            </a>\n          </div>
         </div>
         <div className="hero-orbit" aria-hidden="true">
           <div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="orbit-core">PF</div>
@@ -174,7 +207,7 @@ function SectionPage({ section }: { section: SectionId }) {
     referrals: "Retrouvez vos filleuls personnels et les membres majeurs de votre réseau.",
     guide: "Le guide expliquera l'inscription, les paiements, les niveaux, les règles et la sécurité.",
     settings: "Gérez vos informations de compte et vos préférences.",
-    "point-focal": "POINT FOCAL est le réseau mondial indépendant. Vous pourrez le rejoindre depuis cet espace.",
+    "point-focal": "Rejoindre POINT FOCAL signifie créer votre compte sur le site officiel pointfocalapp.com. Il n’existe pas d’inscription communautaire séparée.",
   };
   return (
     <section className="placeholder-panel">
