@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import PlatformLinkPanel from "./components/PlatformLinkPanel";
 
 type SectionId =
   | "overview"
@@ -10,6 +11,7 @@ type SectionId =
   | "referrals"
   | "guide"
   | "settings"
+  | "platforms"
   | "point-focal";
 
 const navigation: { id: SectionId; label: string; icon: string }[] = [
@@ -22,6 +24,7 @@ const navigation: { id: SectionId; label: string; icon: string }[] = [
   { id: "referrals", label: "Filleuls propres et majeurs", icon: "♧" },
   { id: "guide", label: "Guide POINT FOCAL MATRIX", icon: "?" },
   { id: "settings", label: "Paramètres", icon: "⚙" },
+  { id: "platforms", label: "Mes plateformes et mes liens", icon: "⇄" },
   { id: "point-focal", label: "Rejoindre POINT FOCAL", icon: "◎" },
 ];
 
@@ -35,6 +38,7 @@ const titles: Record<SectionId, string> = {
   referrals: "Filleuls propres et majeurs",
   guide: "Guide POINT FOCAL MATRIX",
   settings: "Paramètres",
+  platforms: "Mes plateformes et mes liens",
   "point-focal": "Le réseau mondial POINT FOCAL",
 };
 
@@ -152,7 +156,7 @@ function App() {
             <div className="secure-label"><span>✓</span> Espace sécurisé</div>
           </div>
 
-          {active === "overview" ? <Overview onNavigate={selectSection} /> : <SectionPage section={active} />}
+          {active === "overview" ? <Overview onNavigate={selectSection} /> : active === "platforms" ? <PlatformLinkPanel /> : <SectionPage section={active} communityText={communityText} />}
           <footer className="footer">
             <span>© {new Date().getFullYear()} POINT FOCAL MATRIX</span>
             <span>Une plateforme · Un parcours · Une communauté</span>
@@ -219,7 +223,7 @@ function InfoCard({ label, value, detail, icon }: { label: string; value: string
   return <article className="stat-card"><div className="stat-top"><span>{label}</span><i>{icon}</i></div><strong className="stat-value">{value}</strong><small>{detail}</small></article>;
 }
 
-function SectionPage({ section }: { section: SectionId }) {
+function SectionPage({ section, communityText }: { section: SectionId; communityText: { button: string; subtitle: string } }) {
   const descriptions: Record<SectionId, string> = {
     overview: "",
     pay: "Les instructions de paiement en BNB sur BNB Smart Chain seront affichées ici après raccordement au backend et au contrat.",
@@ -230,6 +234,7 @@ function SectionPage({ section }: { section: SectionId }) {
     referrals: "Retrouvez vos filleuls personnels et les membres majeurs de votre réseau.",
     guide: "Le guide expliquera l'inscription, les paiements, les niveaux, les règles et la sécurité.",
     settings: "Gérez vos informations de compte et vos préférences.",
+    platforms: "Associez vos comptes POINT FOCAL APP et MATRIX.",
     "point-focal": "Rejoindre POINT FOCAL signifie créer votre compte sur le site officiel pointfocalapp.com. Il n’existe pas d’inscription communautaire séparée.",
   };
   return (
