@@ -1,17 +1,19 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
-type AuthMode = "signup" | "login";
+
+type AuthMode = "signup" | "login" | "forgot" | "update" | "confirm";
 
 export default function AuthGate({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [mode, setMode] = useState<AuthMode>("signup");
-  const [step, setStep] = useState<"details" | "otp">("details");
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [sponsor, setSponsor] = useState("");
   const [walletAddress, setWalletAddress] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -22,75 +24,190 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     supabase.auth.getSession().then(({ data }) => {
       if (alive) { setSession(data.session); setLoading(false); }
     });
-    const { data: authListener } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
+    const { data: authListener } = supabase.auth.onAuthStateChange((event, next) => {
+      setSession(next);
+      if (event === "PASSWORD_RECOVERY") {
+        setMode("update");
+        setError("");
+        setMessage("Choisissez votre nouveau mot de passe.");
+      }
+    });
     return () => { alive = false; authListener.subscription.unsubscribe(); };
   }, []);
 
-  const sendLink = async (event: FormEvent<HTMLFormElement>) => {
+  const clearFeedback = () => { setError(""); setMessage(""); };
+
+  const handleSignup = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!supabase) return;
-    setBusy(true); setError(""); setMessage("");
+    clearFeedback();
     const normalizedEmail = email.trim().toLowerCase();
-    if (mode === "signup" && !/^0x[a-fA-F0-9]{40}$/.test(walletAddress.trim())) {
+    const wallet = walletAddress.trim();
+    if (!/^0x[a-fA-F0-9]{40}$/.test(wallet)) {
       setError("Adresse USDT BEP-20 invalide : elle doit commencer par 0x et contenir exactement 42 caractères.");
-      setBusy(false);
       return;
     }
-    const options = mode === "signup"
-      ? { shouldCreateUser: true, data: { display_name: name.trim(), wallet_address: walletAddress.trim(), wallet_network: "BEP-20", ...(sponsor.trim() ? { sponsor_code: sponsor.trim().toUpperCase() } : {}) } }
-      : { shouldCreateUser: false };
-    const { error: authError } = await supabase.auth.signInWithOtp({ email: normalizedEmail, options });
-    if (authError) setError(mode === "login" ? "Connexion impossible. Vérifiez l'adresse ou choisissez Inscription." : authError.message);
-    else { setEmail(normalizedEmail); setStep("otp"); setMessage("Un lien de connexion vient d’être envoyé. Ouvrez votre boîte e-mail et cliquez sur ce lien pour accéder à votre espace."); }
+    if (password.length < 8) {
+      setError("Le mot de passe doit contenir au moins 8 caractères.");
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError("Les deux mots de passe ne correspondent pas.");
+      return;
+    }
+    setBusy(true);
+    const { data, error: authError } = await supabase.auth.signUp({
+      email: normalizedEmail,
+      password,
+      options: {
+        emailRedirectTo: window.location.origin,
+        data: {
+          display_name: name.trim(),
+          wallet_address: wallet,
+          wallet_network: "BEP-20",
+          ...(sponsor.trim() ? { sponsor_code: sponsor.trim().toUpperCase() } : {}),
+        },
+      },
+    });
+    if (authError) {
+      setError(authError.message);
+    } else if (data.session) {
+      setSession(data.session);
+      setMessage("Inscription confirmée. Bienvenue dans POINT FOCAL MATRIX.");
+    } else {
+      setEmail(normalizedEmail);
+      setMode("confirm");
+      setPassword("");
+      setConfirmPassword("");
+      setMessage("Un e-mail de confirmation vient de vous être envoyé. Cliquez sur le lien reçu pour activer votre compte.");
+    }
     setBusy(false);
   };
 
-  const checkMagicLinkSession = async () => {
+  const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
     if (!supabase) return;
-    setBusy(true); setError(""); setMessage("");
-    const { data, error: sessionError } = await supabase.auth.getSession();
-    if (sessionError) setError("Impossible de vérifier la connexion. Ouvrez le lien reçu dans le même navigateur.");
-    else if (data.session) { setSession(data.session); setMessage("Connexion réussie."); }
-    else setMessage("La connexion n’est pas encore détectée. Cliquez d’abord sur le lien reçu par e-mail, puis revenez ici.");
+    clearFeedback();
+    setBusy(true);
+    const { data, error: authError } = await supabase.auth.signInWithPassword({
+      email: email.trim().toLowerCase(),
+      password,
+    });
+    if (authError) setError(authError.message);
+    else if (data.session) setSession(data.session);
     setBusy(false);
   };
 
-  const resend = async () => {
+  const handleForgotPassword = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
     if (!supabase) return;
-    setBusy(true); setError("");
-    const { error: authError } = await supabase.auth.signInWithOtp({ email: email.trim().toLowerCase(), options: { shouldCreateUser: mode === "signup" } });
-    if (authError) setError(authError.message); else setMessage("Un nouveau lien de connexion vient d’être envoyé. Ouvrez-le dans votre boîte e-mail.");
+    clearFeedback();
+    setBusy(true);
+    const { error: authError } = await supabase.auth.resetPasswordForEmail(
+      email.trim().toLowerCase(),
+      { redirectTo: `${window.location.origin}/?auth=recovery` },
+    );
+    if (authError) setError(authError.message);
+    else setMessage("Si cette adresse correspond à un compte, un e-mail de récupération va être envoyé. Ouvrez le lien pour choisir un nouveau mot de passe.");
+    setBusy(false);
+  };
+
+  const handleUpdatePassword = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!supabase) return;
+    clearFeedback();
+    if (password.length < 8) {
+      setError("Le nouveau mot de passe doit contenir au moins 8 caractères.");
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError("Les deux mots de passe ne correspondent pas.");
+      return;
+    }
+    setBusy(true);
+    const { error: authError } = await supabase.auth.updateUser({ password });
+    if (authError) {
+      setError(authError.message);
+    } else {
+      await supabase.auth.signOut();
+      setSession(null);
+      setPassword("");
+      setConfirmPassword("");
+      setMode("login");
+      setMessage("Votre mot de passe a été modifié. Vous pouvez maintenant vous connecter.");
+    }
     setBusy(false);
   };
 
   const signOut = async () => {
     if (!supabase) return;
-    await supabase.auth.signOut(); setSession(null); setMode("login"); setStep("details");
+    await supabase.auth.signOut();
+    setSession(null);
+    setMode("login");
+    clearFeedback();
   };
 
   if (loading) return <div className="auth-loading">Vérification de votre session…</div>;
+  if (mode === "update" && supabase) {
+    return <main className="auth-screen"><section className="auth-card">
+      <div className="auth-brand">PF<span>M</span></div>
+      <div className="eyebrow">RÉCUPÉRATION DU COMPTE</div>
+      <h1>Nouveau mot de passe</h1>
+      <p className="auth-intro">Choisissez un nouveau mot de passe pour votre compte.</p>
+      <form onSubmit={handleUpdatePassword} className="auth-form">
+        <label>Nouveau mot de passe<input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="new-password" minLength={8} required /></label>
+        <label>Confirmer le nouveau mot de passe<input type="password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} autoComplete="new-password" minLength={8} required /></label>
+        <button className="auth-submit" disabled={busy}>{busy ? "Modification…" : "Enregistrer le nouveau mot de passe"}</button>
+      </form>
+      {error && <div className="auth-error" role="alert">{error}</div>}
+      {message && <div className="auth-message" role="status">{message}</div>}
+    </section></main>;
+  }
+
   if (session) return <><div className="session-strip"><span>Connecté : <strong>{session.user.email}</strong></span><button onClick={signOut}>Se déconnecter</button></div>{children}</>;
   if (!isSupabaseConfigured || !supabase) return <main className="auth-screen"><section className="auth-card"><div className="auth-brand">PF<span>M</span></div><div className="eyebrow">CONFIGURATION REQUISE</div><h1>Connexion à POINT FOCAL MATRIX</h1><p>Ajoutez les variables VITE_SUPABASE_URL et VITE_SUPABASE_PUBLISHABLE_KEY dans les paramètres de déploiement du frontend. N'utilisez jamais une clé service_role dans le navigateur.</p></section></main>;
 
   return <main className="auth-screen"><section className="auth-card">
     <div className="auth-brand">PF<span>M</span></div><div className="eyebrow">ESPACE MEMBRE · BNB SMART CHAIN</div>
-    <h1>{step === "otp" ? "Vérifiez votre e-mail" : "Bienvenue dans votre espace"}</h1>
-    <p className="auth-intro">{step === "otp" ? <>Un lien de connexion a été envoyé à <strong>{email}</strong>. Ouvrez ce message et cliquez sur le lien pour accéder à votre espace.</> : "Accédez à votre parcours avec votre adresse e-mail."}</p>
-    {step === "details" && <>
-      <div className="auth-tabs"><button className={mode === "signup" ? "selected" : ""} onClick={() => {setMode("signup");setError("");setMessage("");}}>Inscription</button><button className={mode === "login" ? "selected" : ""} onClick={() => {setMode("login");setError("");setMessage("");}}>Connexion</button></div>
-      <form onSubmit={sendLink} className="auth-form">
-        {mode === "signup" && <><label>Nom d'affichage<input value={name} onChange={e=>setName(e.target.value)} placeholder="Votre nom" maxLength={80} required /></label><label>Code du parrain <span className="optional">(facultatif pour la racine)</span><input value={sponsor} onChange={e=>setSponsor(e.target.value.toUpperCase())} placeholder="8 caractères" maxLength={8} /></label><label>Adresse USDT (BNB Smart Chain · BEP-20)<input value={walletAddress} onChange={e=>setWalletAddress(e.target.value.trim())} placeholder="0x…" autoComplete="off" spellCheck={false} minLength={42} maxLength={42} pattern="0x[0-9a-fA-F]{40}" title="Saisissez une adresse BEP-20 de 42 caractères : 0x suivi de 40 caractères hexadécimaux." required /></label><p className="auth-intro">Adresse obligatoire : 42 caractères au total, commençant par 0x.</p></>}
-        <label>Adresse e-mail<input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="vous@exemple.com" autoComplete="email" required /></label>
-        <button className="auth-submit" disabled={busy}>{busy ? "Veuillez patienter…" : "Recevoir mon lien de connexion"}</button>
-      </form>
-    </>}
-    {step === "otp" && <div className="auth-form">
-      <div className="auth-message" role="status">Consultez votre boîte e-mail, ouvrez le message de POINT FOCAL MATRIX, puis cliquez sur le lien de connexion. Vous serez redirigé automatiquement vers votre espace.</div>
-      <button type="button" className="auth-submit" onClick={checkMagicLinkSession} disabled={busy}>{busy ? "Vérification…" : "J’ai cliqué sur le lien"}</button>
-      <button type="button" className="auth-secondary" onClick={resend} disabled={busy}>Renvoyer le lien</button>
-      <button type="button" className="auth-back" onClick={()=>{setStep("details");setError("");setMessage("");}}>Changer d'adresse e-mail</button>
+    <h1>{mode === "confirm" ? "Confirmez votre adresse e-mail" : mode === "forgot" ? "Mot de passe oublié ?" : "Bienvenue dans votre espace"}</h1>
+    <p className="auth-intro">{mode === "confirm" ? <>Un e-mail de confirmation a été envoyé à <strong>{email}</strong>. Cliquez sur le lien contenu dans ce message pour activer votre compte.</> : mode === "forgot" ? "Saisissez votre adresse e-mail pour recevoir un lien de récupération." : "Inscrivez-vous ou connectez-vous avec votre adresse e-mail et votre mot de passe."}</p>
+
+    {(mode === "signup" || mode === "login") && <div className="auth-tabs">
+      <button type="button" className={mode === "signup" ? "selected" : ""} onClick={() => {setMode("signup");clearFeedback();}}>Inscription</button>
+      <button type="button" className={mode === "login" ? "selected" : ""} onClick={() => {setMode("login");clearFeedback();}}>Connexion</button>
     </div>}
-    {error && <div className="auth-error" role="alert">{error}</div>}{message && <div className="auth-message" role="status">{message}</div>}
-    <div className="auth-footnote">Connexion sécurisée sans mot de passe · Lien personnel à usage unique</div>
+
+    {mode === "signup" && <form onSubmit={handleSignup} className="auth-form">
+      <label>Nom d'affichage<input value={name} onChange={e=>setName(e.target.value)} placeholder="Votre nom" maxLength={80} autoComplete="name" required /></label>
+      <label>Code du parrain <span className="optional">(facultatif pour la racine)</span><input value={sponsor} onChange={e=>setSponsor(e.target.value.toUpperCase())} placeholder="8 caractères" maxLength={8} /></label>
+      <label>Adresse USDT (BNB Smart Chain · BEP-20)<input value={walletAddress} onChange={e=>setWalletAddress(e.target.value.trim())} placeholder="0x…" autoComplete="off" spellCheck={false} minLength={42} maxLength={42} pattern="0x[0-9a-fA-F]{40}" title="Saisissez une adresse BEP-20 de 42 caractères : 0x suivi de 40 caractères hexadécimaux." required /></label>
+      <p className="auth-intro">Adresse obligatoire : 42 caractères au total, commençant par 0x.</p>
+      <label>Adresse e-mail<input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="vous@exemple.com" autoComplete="email" required /></label>
+      <label>Mot de passe<input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="new-password" minLength={8} required /></label>
+      <label>Confirmer le mot de passe<input type="password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} autoComplete="new-password" minLength={8} required /></label>
+      <button className="auth-submit" disabled={busy}>{busy ? "Inscription…" : "Créer mon compte"}</button>
+    </form>}
+
+    {mode === "login" && <form onSubmit={handleLogin} className="auth-form">
+      <label>Adresse e-mail<input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="vous@exemple.com" autoComplete="email" required /></label>
+      <label>Mot de passe<input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password" required /></label>
+      <button className="auth-submit" disabled={busy}>{busy ? "Connexion…" : "Se connecter"}</button>
+      <button type="button" className="auth-back" onClick={()=>{setMode("forgot");clearFeedback();}}>Mot de passe oublié ?</button>
+    </form>}
+
+    {mode === "forgot" && <form onSubmit={handleForgotPassword} className="auth-form">
+      <label>Adresse e-mail<input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="vous@exemple.com" autoComplete="email" required /></label>
+      <button className="auth-submit" disabled={busy}>{busy ? "Envoi…" : "Envoyer le lien de récupération"}</button>
+      <button type="button" className="auth-back" onClick={()=>{setMode("login");clearFeedback();}}>Retour à la connexion</button>
+    </form>}
+
+    {mode === "confirm" && <div className="auth-form">
+      <div className="auth-message" role="status">Consultez votre boîte de réception et cliquez sur le lien de confirmation envoyé par POINT FOCAL MATRIX.</div>
+      <button type="button" className="auth-back" onClick={()=>{setMode("login");clearFeedback();}}>Retour à la connexion</button>
+    </div>}
+
+    {error && <div className="auth-error" role="alert">{error}</div>}
+    {message && mode !== "confirm" && <div className="auth-message" role="status">{message}</div>}
+    <div className="auth-footnote">Compte protégé par mot de passe et confirmation de l’adresse e-mail.</div>
   </section></main>;
 }
