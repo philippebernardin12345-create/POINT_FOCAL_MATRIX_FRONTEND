@@ -36,3 +36,5 @@
   .platform-link-status { grid-template-columns: 1fr; }
   .platform-link-form { padding: 16px; }
 }
+
+.platform-turnstile { display: flex; justify-content: center; min-height: 66px; margin: 8px 0; }
