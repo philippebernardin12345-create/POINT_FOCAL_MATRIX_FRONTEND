@@ -14,6 +14,8 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   const [walletAddress, setWalletAddress] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -155,8 +157,8 @@ export default function AuthGate({ children }: { children: ReactNode }) {
       <h1>Nouveau mot de passe</h1>
       <p className="auth-intro">Choisissez un nouveau mot de passe pour votre compte.</p>
       <form onSubmit={handleUpdatePassword} className="auth-form">
-        <label>Nouveau mot de passe<input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="new-password" minLength={8} required /></label>
-        <label>Confirmer le nouveau mot de passe<input type="password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} autoComplete="new-password" minLength={8} required /></label>
+        <label>Nouveau mot de passe<div style={{ position: "relative", display: "flex", alignItems: "center" }}><input style={{ width: "100%", paddingRight: "3.25rem" }} type={showPassword ? "text" : "password"} value={password} onChange={e=>setPassword(e.target.value)} autoComplete="new-password" minLength={8} required /><button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"} title={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"} style={{ position: "absolute", right: "0.75rem", border: 0, background: "transparent", cursor: "pointer", padding: "0.25rem" }}>{showPassword ? "🙈" : "👁️"}</button></div></label>
+        <label>Confirmer le nouveau mot de passe<div style={{ position: "relative", display: "flex", alignItems: "center" }}><input style={{ width: "100%", paddingRight: "3.25rem" }} type={showConfirmPassword ? "text" : "password"} value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} autoComplete="new-password" minLength={8} required /><button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} aria-label={showConfirmPassword ? "Masquer la confirmation" : "Afficher la confirmation"} title={showConfirmPassword ? "Masquer la confirmation" : "Afficher la confirmation"} style={{ position: "absolute", right: "0.75rem", border: 0, background: "transparent", cursor: "pointer", padding: "0.25rem" }}>{showConfirmPassword ? "🙈" : "👁️"}</button></div></label>
         <button className="auth-submit" disabled={busy}>{busy ? "Modification…" : "Enregistrer le nouveau mot de passe"}</button>
       </form>
       {error && <div className="auth-error" role="alert">{error}</div>}
@@ -183,14 +185,14 @@ export default function AuthGate({ children }: { children: ReactNode }) {
       <label>Adresse USDT (BNB Smart Chain · BEP-20)<input value={walletAddress} onChange={e=>setWalletAddress(e.target.value.trim())} placeholder="0x…" autoComplete="off" spellCheck={false} minLength={42} maxLength={42} pattern="0x[0-9a-fA-F]{40}" title="Saisissez une adresse BEP-20 de 42 caractères : 0x suivi de 40 caractères hexadécimaux." required /></label>
       <p className="auth-intro">Adresse obligatoire : 42 caractères au total, commençant par 0x.</p>
       <label>Adresse e-mail<input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="vous@exemple.com" autoComplete="email" required /></label>
-      <label>Mot de passe<input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="new-password" minLength={8} required /></label>
-      <label>Confirmer le mot de passe<input type="password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} autoComplete="new-password" minLength={8} required /></label>
+      <label>Mot de passe<div style={{ position: "relative", display: "flex", alignItems: "center" }}><input style={{ width: "100%", paddingRight: "3.25rem" }} type={showPassword ? "text" : "password"} value={password} onChange={e=>setPassword(e.target.value)} autoComplete="new-password" minLength={8} required /><button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"} title={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"} style={{ position: "absolute", right: "0.75rem", border: 0, background: "transparent", cursor: "pointer", padding: "0.25rem" }}>{showPassword ? "🙈" : "👁️"}</button></div></label>
+      <label>Confirmer le mot de passe<div style={{ position: "relative", display: "flex", alignItems: "center" }}><input style={{ width: "100%", paddingRight: "3.25rem" }} type={showConfirmPassword ? "text" : "password"} value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} autoComplete="new-password" minLength={8} required /><button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} aria-label={showConfirmPassword ? "Masquer la confirmation" : "Afficher la confirmation"} title={showConfirmPassword ? "Masquer la confirmation" : "Afficher la confirmation"} style={{ position: "absolute", right: "0.75rem", border: 0, background: "transparent", cursor: "pointer", padding: "0.25rem" }}>{showConfirmPassword ? "🙈" : "👁️"}</button></div></label>
       <button className="auth-submit" disabled={busy}>{busy ? "Inscription…" : "Créer mon compte"}</button>
     </form>}
 
     {mode === "login" && <form onSubmit={handleLogin} className="auth-form">
       <label>Adresse e-mail<input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="vous@exemple.com" autoComplete="email" required /></label>
-      <label>Mot de passe<input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password" required /></label>
+      <label>Mot de passe<div style={{ position: "relative", display: "flex", alignItems: "center" }}><input style={{ width: "100%", paddingRight: "3.25rem" }} type={showPassword ? "text" : "password"} value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password" required /><button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"} title={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"} style={{ position: "absolute", right: "0.75rem", border: 0, background: "transparent", cursor: "pointer", padding: "0.25rem" }}>{showPassword ? "🙈" : "👁️"}</button></div></label>
       <button className="auth-submit" disabled={busy}>{busy ? "Connexion…" : "Se connecter"}</button>
       <button type="button" className="auth-back" onClick={()=>{setMode("forgot");clearFeedback();}}>Mot de passe oublié ?</button>
     </form>}
