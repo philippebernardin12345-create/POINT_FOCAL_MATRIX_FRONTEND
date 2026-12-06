@@ -238,7 +238,7 @@ function SectionPage({ section, platformText }: { section: SectionId; platformTe
       <div className="eyebrow">MODULE EN PRÉPARATION</div>
       <h2>{titles[section]}</h2>
       <p>{descriptions[section]}</p>
-      {section === "point-focal" && <a className="community-button community-button-large" href={communityUrl} target="_blank" rel="noopener noreferrer"><strong>{communityText.button}</strong><small>{communityText.subtitle}</small></a>}
+      {section === "point-focal" && <a className="community-button community-button-large" href={platformUrl} target="_blank" rel="noopener noreferrer"><strong>{platformText.button}</strong><small>{platformText.subtitle}</small></a>}
       <div className="module-status"><span /> Interface en construction — connexion backend à venir</div>
     </section>
   );
