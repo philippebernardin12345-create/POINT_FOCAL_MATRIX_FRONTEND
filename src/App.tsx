@@ -152,7 +152,7 @@ function App() {
             <div className="secure-label"><span>✓</span> Espace sécurisé</div>
           </div>
 
-          {active === "overview" ? <Overview onNavigate={selectSection} /> : <SectionPage section={active} platformText={platformText} />}
+          {active === "overview" ? <Overview onNavigate={selectSection} platformText={platformText} /> : <SectionPage section={active} platformText={platformText} />}
           <footer className="footer">
             <span>© {new Date().getFullYear()} POINT FOCAL MATRIX</span>
             <span>Une plateforme · Un parcours · Des opportunités</span>
@@ -163,7 +163,7 @@ function App() {
   );
 }
 
-function Overview({ onNavigate }: { onNavigate: (id: SectionId) => void }) {
+function Overview({ onNavigate, platformText }: { onNavigate: (id: SectionId) => void; platformText: { button: string; subtitle: string } }) {
   return (
     <>
       <section className="hero-card">
