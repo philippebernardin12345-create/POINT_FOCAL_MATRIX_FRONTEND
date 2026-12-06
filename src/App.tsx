@@ -22,7 +22,7 @@ const navigation: { id: SectionId; label: string; icon: string }[] = [
   { id: "referrals", label: "Filleuls propres et majeurs", icon: "♧" },
   { id: "guide", label: "Guide POINT FOCAL MATRIX", icon: "?" },
   { id: "settings", label: "Paramètres", icon: "⚙" },
-  { id: "point-focal", label: "Rejoindre POINT FOCAL", icon: "◎" },
+  { id: "point-focal", label: "Plateforme POINT FOCAL", icon: "◎" },
 ];
 
 const titles: Record<SectionId, string> = {
@@ -35,10 +35,10 @@ const titles: Record<SectionId, string> = {
   referrals: "Filleuls propres et majeurs",
   guide: "Guide POINT FOCAL MATRIX",
   settings: "Paramètres",
-  "point-focal": "Le réseau mondial POINT FOCAL",
+  "point-focal": "La plateforme POINT FOCAL",
 };
 
-const communityUrl = "https://pointfocalapp.com";
+const platformUrl = "https://pointfocalapp.com";
 
 const languages = [
   ["fr", "Français"], ["en", "English"], ["es", "Español"], ["pt", "Português"],
@@ -48,27 +48,27 @@ const languages = [
   ["tr", "Türkçe"], ["ta", "தமிழ்"], ["ur", "اردو"], ["vi", "Tiếng Việt"],
 ] as const;
 
-const communityLabels: Record<string, { button: string; subtitle: string }> = {
-  fr: { button: "Rejoindre POINT FOCAL", subtitle: "La communauté mondiale" },
-  en: { button: "Join POINT FOCAL", subtitle: "The global community" },
-  es: { button: "Unirse a POINT FOCAL", subtitle: "La comunidad mundial" },
-  pt: { button: "Juntar-se à POINT FOCAL", subtitle: "A comunidade mundial" },
-  ar: { button: "انضم إلى POINT FOCAL", subtitle: "المجتمع العالمي" },
-  hi: { button: "POINT FOCAL से जुड़ें", subtitle: "वैश्विक समुदाय" },
-  zh: { button: "加入 POINT FOCAL", subtitle: "全球社区" },
-  bn: { button: "POINT FOCAL-এ যোগ দিন", subtitle: "বিশ্বব্যাপী সম্প্রদায়" },
-  ru: { button: "Присоединиться к POINT FOCAL", subtitle: "Мировое сообщество" },
-  ja: { button: "POINT FOCALに参加", subtitle: "グローバルコミュニティ" },
-  pa: { button: "POINT FOCAL ਨਾਲ ਜੁੜੋ", subtitle: "ਗਲੋਬਲ ਭਾਈਚਾਰਾ" },
-  de: { button: "POINT FOCAL beitreten", subtitle: "Die globale Gemeinschaft" },
-  jv: { button: "Gabung POINT FOCAL", subtitle: "Komunitas global" },
-  ko: { button: "POINT FOCAL 가입하기", subtitle: "글로벌 커뮤니티" },
-  te: { button: "POINT FOCALలో చేరండి", subtitle: "ప్రపంచ సమాజం" },
-  mr: { button: "POINT FOCAL मध्ये सामील व्हा", subtitle: "जागतिक समुदाय" },
-  tr: { button: "POINT FOCAL'a katıl", subtitle: "Küresel topluluk" },
-  ta: { button: "POINT FOCAL-இல் சேருங்கள்", subtitle: "உலகளாவிய சமூகம்" },
-  ur: { button: "POINT FOCAL میں شامل ہوں", subtitle: "عالمی برادری" },
-  vi: { button: "Tham gia POINT FOCAL", subtitle: "Cộng đồng toàn cầu" },
+const platformLabels: Record<string, { button: string; subtitle: string }> = {
+  fr: { button: "Rejoindre gratuitement POINT FOCAL – le réseau mondial", subtitle: "Accéder à la plateforme officielle" },
+  en: { button: "Join POINT FOCAL – the global network for free", subtitle: "Access the official platform" },
+  es: { button: "Unirse gratis a POINT FOCAL – la red mundial", subtitle: "Acceder a la plataforma oficial" },
+  pt: { button: "Junte-se gratuitamente à POINT FOCAL – a rede mundial", subtitle: "Aceder à plataforma oficial" },
+  ar: { button: "انضم مجانًا إلى POINT FOCAL – الشبكة العالمية", subtitle: "الدخول إلى المنصة الرسمية" },
+  hi: { button: "POINT FOCAL – वैश्विक नेटवर्क से निःशुल्क जुड़ें", subtitle: "आधिकारिक प्लेटफ़ॉर्म पर जाएँ" },
+  zh: { button: "免费加入 POINT FOCAL – 全球网络", subtitle: "访问官方平台" },
+  bn: { button: "বিনামূল্যে POINT FOCAL – বিশ্ব নেটওয়ার্কে যোগ দিন", subtitle: "অফিশিয়াল প্ল্যাটফর্মে প্রবেশ করুন" },
+  ru: { button: "Бесплатно присоединиться к POINT FOCAL – мировой сети", subtitle: "Перейти на официальную платформу" },
+  ja: { button: "POINT FOCAL – 世界ネットワークに無料で参加", subtitle: "公式プラットフォームへ" },
+  pa: { button: "POINT FOCAL – ਗਲੋਬਲ ਨੈੱਟਵਰਕ ਨਾਲ ਮੁਫ਼ਤ ਜੁੜੋ", subtitle: "ਅਧਿਕਾਰਤ ਪਲੇਟਫਾਰਮ ਖੋਲ੍ਹੋ" },
+  de: { button: "Kostenlos POINT FOCAL – dem globalen Netzwerk beitreten", subtitle: "Offizielle Plattform öffnen" },
+  jv: { button: "Gabung gratis POINT FOCAL – jaringan global", subtitle: "Bukak platform resmi" },
+  ko: { button: "POINT FOCAL – 글로벌 네트워크 무료 가입", subtitle: "공식 플랫폼 이용" },
+  te: { button: "POINT FOCAL – ప్రపంచ నెట్‌వర్క్‌లో ఉచితంగా చేరండి", subtitle: "అధికారిక వేదికను తెరవండి" },
+  mr: { button: "POINT FOCAL – जागतिक नेटवर्कमध्ये विनामूल्य सामील व्हा", subtitle: "अधिकृत प्लॅटफॉर्म उघडा" },
+  tr: { button: "POINT FOCAL – küresel ağa ücretsiz katılın", subtitle: "Resmî platforma erişin" },
+  ta: { button: "POINT FOCAL – உலக வலையமைப்பில் இலவசமாக இணையுங்கள்", subtitle: "அதிகாரப்பூர்வ தளத்தை அணுகவும்" },
+  ur: { button: "POINT FOCAL – عالمی نیٹ ورک میں مفت شامل ہوں", subtitle: "سرکاری پلیٹ فارم کھولیں" },
+  vi: { button: "Tham gia miễn phí POINT FOCAL – mạng lưới toàn cầu", subtitle: "Truy cập nền tảng chính thức" },
 };
 
 function App() {
@@ -80,7 +80,7 @@ function App() {
     const browser = navigator.language?.split("-")[0] || "fr";
     return languages.some(([code]) => code === browser) ? browser : "fr";
   });
-  const communityText = communityLabels[language] || communityLabels.fr;
+  const platformText = platformLabels[language] || platformLabels.fr;
   useEffect(() => {
     localStorage.setItem("pfm-language", language);
     document.documentElement.lang = language;
@@ -152,10 +152,10 @@ function App() {
             <div className="secure-label"><span>✓</span> Espace sécurisé</div>
           </div>
 
-          {active === "overview" ? <Overview onNavigate={selectSection} /> : <SectionPage section={active} />}
+          {active === "overview" ? <Overview onNavigate={selectSection} /> : <SectionPage section={active} platformText={platformText} />}
           <footer className="footer">
             <span>© {new Date().getFullYear()} POINT FOCAL MATRIX</span>
-            <span>Une plateforme · Un parcours · Une communauté</span>
+            <span>Une plateforme · Un parcours · Des opportunités</span>
           </footer>
         </div>
       </main>
@@ -173,8 +173,8 @@ function Overview({ onNavigate }: { onNavigate: (id: SectionId) => void }) {
           <p>Retrouvez vos informations, vos paiements et votre évolution dans un seul espace.</p>
           <div className="hero-actions">
             <button className="primary-button" onClick={() => onNavigate("level")}>Voir mon parcours <span>→</span></button>
-            <a className="community-button" href={communityUrl} target="_blank" rel="noopener noreferrer">
-              <strong>{communityText.button}</strong><small>{communityText.subtitle}</small>
+            <a className="community-button" href={platformUrl} target="_blank" rel="noopener noreferrer">
+              <strong>{platformText.button}</strong><small>{platformText.subtitle}</small>
             </a>
           </div>
         </div>
@@ -219,7 +219,7 @@ function InfoCard({ label, value, detail, icon }: { label: string; value: string
   return <article className="stat-card"><div className="stat-top"><span>{label}</span><i>{icon}</i></div><strong className="stat-value">{value}</strong><small>{detail}</small></article>;
 }
 
-function SectionPage({ section }: { section: SectionId }) {
+function SectionPage({ section, platformText }: { section: SectionId; platformText: { button: string; subtitle: string } }) {
   const descriptions: Record<SectionId, string> = {
     overview: "",
     pay: "Les instructions de paiement en BNB sur BNB Smart Chain seront affichées ici après raccordement au backend et au contrat.",
@@ -230,7 +230,7 @@ function SectionPage({ section }: { section: SectionId }) {
     referrals: "Retrouvez vos filleuls personnels et les membres majeurs de votre réseau.",
     guide: "Le guide expliquera l'inscription, les paiements, les niveaux, les règles et la sécurité.",
     settings: "Gérez vos informations de compte et vos préférences.",
-    "point-focal": "Rejoindre POINT FOCAL signifie créer votre compte sur le site officiel pointfocalapp.com. Il n’existe pas d’inscription communautaire séparée.",
+    "point-focal": "Accédez gratuitement à la plateforme officielle POINT FOCAL sur pointfocalapp.com.",
   };
   return (
     <section className="placeholder-panel">
