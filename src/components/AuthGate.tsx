@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import MatrixN1Testnet from "./MatrixN1Testnet";
+import MatrixProgress from "./MatrixProgress";
 import type { Session } from "@supabase/supabase-js";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
 
@@ -177,7 +178,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     </section></main>;
   }
 
-  if (session) return <><div className="session-strip"><span>Connecté : <strong>{session.user.email}</strong></span><button onClick={signOut}>Se déconnecter</button></div><MatrixN1Testnet key={session.user.id} accessToken={session.access_token} />{children}</>;
+  if (session) return <><div className="session-strip"><span>Connecté : <strong>{session.user.email}</strong></span><button onClick={signOut}>Se déconnecter</button></div><MatrixN1Testnet key={session.user.id} accessToken={session.access_token} /><MatrixProgress key={`progress-${session.user.id}`} accessToken={session.access_token} />{children}</>;
   if (!isSupabaseConfigured || !supabase) return <main className="auth-screen"><section className="auth-card"><div className="auth-brand">PF<span>M</span></div><div className="eyebrow">CONFIGURATION REQUISE</div><h1>Connexion à POINT FOCAL MATRIX</h1><p>Ajoutez les variables VITE_SUPABASE_URL et VITE_SUPABASE_PUBLISHABLE_KEY dans les paramètres de déploiement du frontend. N'utilisez jamais une clé service_role dans le navigateur.</p></section></main>;
 
   return <main className="auth-screen"><section className="auth-card">
