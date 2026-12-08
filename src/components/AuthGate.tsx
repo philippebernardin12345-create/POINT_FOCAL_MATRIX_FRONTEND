@@ -59,6 +59,10 @@ export default function AuthGate({ children }: { children: ReactNode }) {
       setError("Les deux mots de passe ne correspondent pas.");
       return;
     }
+    if (!kmCode && !/^[A-F0-9]{8}$/.test(sponsor.trim())) {
+      setError("Un code d’invitation Matrix valide est obligatoire.");
+      return;
+    }
     if (kmCode && !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(kmCode)) {
       setError("Le lien Matrix KM est invalide.");
       return;
@@ -187,7 +191,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
 
     {mode === "signup" && <form onSubmit={handleSignup} className="auth-form">
       <label>Nom d'affichage<input value={name} onChange={e=>setName(e.target.value)} placeholder="Votre nom" maxLength={80} autoComplete="name" required /></label>
-      <label>Code du parrain <span className="optional">(facultatif pour la racine)</span><input value={sponsor} disabled={Boolean(kmCode)} onChange={e=>setSponsor(e.target.value.toUpperCase())} placeholder="8 caractères" maxLength={8} /></label>
+      <label>Code d’invitation<input value={sponsor} disabled={Boolean(kmCode)} required={!kmCode} onChange={e=>setSponsor(e.target.value.toUpperCase())} placeholder="8 caractères" maxLength={8} /></label>
       <label>Adresse USDT (BNB Smart Chain · BEP-20)<input value={walletAddress} onChange={e=>setWalletAddress(e.target.value.trim())} placeholder="0x…" autoComplete="off" spellCheck={false} minLength={42} maxLength={42} pattern="0x[0-9a-fA-F]{40}" title="Saisissez une adresse BEP-20 de 42 caractères : 0x suivi de 40 caractères hexadécimaux." required /></label>
       <p className="auth-intro">Adresse obligatoire : 42 caractères au total, commençant par 0x.</p>
       <label>Adresse e-mail<input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="vous@exemple.com" autoComplete="email" required /></label>
