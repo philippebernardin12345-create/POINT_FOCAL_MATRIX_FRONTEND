@@ -1,4 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import MatrixN1Testnet from "./MatrixN1Testnet";
+import MatrixProgress from "./MatrixProgress";
 import type { Session } from "@supabase/supabase-js";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
 
@@ -10,7 +12,9 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   const [mode, setMode] = useState<AuthMode>("signup");
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
-  const [sponsor, setSponsor] = useState("");
+  const referralParams = new URLSearchParams(window.location.search);
+  const kmCode = referralParams.get("km")?.trim().toLowerCase() ?? "";
+  const [sponsor, setSponsor] = useState(() => referralParams.get("ref")?.trim().toUpperCase() ?? "");
   const [walletAddress, setWalletAddress] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -57,6 +61,14 @@ export default function AuthGate({ children }: { children: ReactNode }) {
       setError("Les deux mots de passe ne correspondent pas.");
       return;
     }
+    if (!kmCode && !/^[A-F0-9]{8}$/.test(sponsor.trim())) {
+      setError("Un code d’invitation Matrix valide est obligatoire.");
+      return;
+    }
+    if (kmCode && !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(kmCode)) {
+      setError("Le lien Matrix KM est invalide.");
+      return;
+    }
     setBusy(true);
     const { data, error: authError } = await supabase.auth.signUp({
       email: normalizedEmail,
@@ -67,7 +79,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
           display_name: name.trim(),
           wallet_address: wallet,
           wallet_network: "BEP-20",
-          ...(sponsor.trim() ? { sponsor_code: sponsor.trim().toUpperCase() } : {}),
+          ...(kmCode ? { matrix_km_code: kmCode } : sponsor.trim() ? { sponsor_code: sponsor.trim().toUpperCase() } : {}),
         },
       },
     });
@@ -166,7 +178,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     </section></main>;
   }
 
-  if (session) return <><div className="session-strip"><span>Connecté : <strong>{session.user.email}</strong></span><button onClick={signOut}>Se déconnecter</button></div>{children}</>;
+  if (session) return <><div className="session-strip"><span>Connecté : <strong>{session.user.email}</strong></span><button onClick={signOut}>Se déconnecter</button></div><MatrixN1Testnet key={session.user.id} accessToken={session.access_token} /><MatrixProgress key={`progress-${session.user.id}`} accessToken={session.access_token} />{children}</>;
   if (!isSupabaseConfigured || !supabase) return <main className="auth-screen"><section className="auth-card"><div className="auth-brand">PF<span>M</span></div><div className="eyebrow">CONFIGURATION REQUISE</div><h1>Connexion à POINT FOCAL MATRIX</h1><p>Ajoutez les variables VITE_SUPABASE_URL et VITE_SUPABASE_PUBLISHABLE_KEY dans les paramètres de déploiement du frontend. N'utilisez jamais une clé service_role dans le navigateur.</p></section></main>;
 
   return <main className="auth-screen"><section className="auth-card">
@@ -181,7 +193,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
 
     {mode === "signup" && <form onSubmit={handleSignup} className="auth-form">
       <label>Nom d'affichage<input value={name} onChange={e=>setName(e.target.value)} placeholder="Votre nom" maxLength={80} autoComplete="name" required /></label>
-      <label>Code du parrain <span className="optional">(facultatif pour la racine)</span><input value={sponsor} onChange={e=>setSponsor(e.target.value.toUpperCase())} placeholder="8 caractères" maxLength={8} /></label>
+      <label>Code d’invitation<input value={sponsor} disabled={Boolean(kmCode)} required={!kmCode} onChange={e=>setSponsor(e.target.value.toUpperCase())} placeholder="8 caractères" maxLength={8} /></label>
       <label>Adresse USDT (BNB Smart Chain · BEP-20)<input value={walletAddress} onChange={e=>setWalletAddress(e.target.value.trim())} placeholder="0x…" autoComplete="off" spellCheck={false} minLength={42} maxLength={42} pattern="0x[0-9a-fA-F]{40}" title="Saisissez une adresse BEP-20 de 42 caractères : 0x suivi de 40 caractères hexadécimaux." required /></label>
       <p className="auth-intro">Adresse obligatoire : 42 caractères au total, commençant par 0x.</p>
       <label>Adresse e-mail<input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="vous@exemple.com" autoComplete="email" required /></label>

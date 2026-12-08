@@ -38,7 +38,7 @@ h1{font:800 27px Manrope,sans-serif;letter-spacing:-.8px;margin-bottom:6px}
 .secure-label{font-size:10px;color:#9db5ac;border:1px solid rgba(110,175,148,.22);padding:8px 11px;border-radius:20px}
 .secure-label span{color:#7fc3a4;margin-right:5px}
 .hero-card{position:relative;overflow:hidden;min-height:242px;border:1px solid rgba(226,183,94,.22);border-radius:15px;padding:31px 35px;background:radial-gradient(ellipse at 80% 40%,rgba(170,126,52,.16),transparent 37%),linear-gradient(115deg,#17263a,#111c2c 68%,#182337);display:flex;align-items:center}
-.hero-copy{position:relative;z-index:2;max-width:560px}
+.hero-copy{position:relative;z-index:2;min-width:0;width:100%;max-width:560px}
 .hero-kicker{font-size:9px;letter-spacing:2px;color:var(--gold);font-weight:700;margin-bottom:12px}
 .hero-card h2{font:800 25px/1.28 Manrope,sans-serif;letter-spacing:-.6px;margin-bottom:10px}
 .hero-card h2 em{font-style:normal;color:var(--gold2)}
@@ -114,6 +114,7 @@ h1{font:800 27px Manrope,sans-serif;letter-spacing:-.8px;margin-bottom:6px}
   .topbar-right{gap:7px}
   .language-control{padding:5px 6px}
   .language-control select{max-width:88px;font-size:9px}
-  .hero-actions{align-items:stretch;flex-direction:column;width:max-content;max-width:100%}
-  .hero-actions .community-button{align-items:center}
+  .hero-actions{align-items:stretch;flex-direction:column;width:100%;max-width:100%}
+  .hero-actions > *{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+  .hero-actions .community-button{align-items:center;text-align:center}
 }
