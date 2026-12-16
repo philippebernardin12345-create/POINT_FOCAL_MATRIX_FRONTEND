@@ -46,6 +46,7 @@ const languages = [
   ["ru", "Русский"], ["ja", "日本語"], ["pa", "ਪੰਜਾਬੀ"], ["de", "Deutsch"],
   ["jv", "Basa Jawa"], ["ko", "한국어"], ["te", "తెలుగు"], ["mr", "मराठी"],
   ["tr", "Türkçe"], ["ta", "தமிழ்"], ["ur", "اردو"], ["vi", "Tiếng Việt"],
+  ["ht", "Kreyòl ayisyen"],
 ] as const;
 
 const platformLabels: Record<string, { button: string; subtitle: string }> = {
@@ -68,6 +69,7 @@ const platformLabels: Record<string, { button: string; subtitle: string }> = {
   tr: { button: "POINT FOCAL – küresel ağa ücretsiz katılın", subtitle: "Resmî platforma erişin" },
   ta: { button: "POINT FOCAL – உலக வலையமைப்பில் இலவசமாக இணையுங்கள்", subtitle: "அதிகாரப்பூர்வ தளத்தை அணுகவும்" },
   ur: { button: "POINT FOCAL – عالمی نیٹ ورک میں مفت شامل ہوں", subtitle: "سرکاری پلیٹ فارم کھولیں" },
+  ht: { button: "Antre gratis nan POINT FOCAL – rezo mondyal la", subtitle: "Ale sou platfòm ofisyèl la" },
   vi: { button: "Tham gia miễn phí POINT FOCAL – mạng lưới toàn cầu", subtitle: "Truy cập nền tảng chính thức" },
 };
 
