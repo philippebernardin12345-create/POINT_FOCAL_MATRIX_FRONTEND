@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import MatrixPaymentPanel from "./components/MatrixPaymentPanel";
+import GasBufferPanel from "./components/GasBufferPanel";
 import PlatformLinkPanel from "./components/PlatformLinkPanel";
 
 type SectionId =
@@ -156,7 +158,7 @@ function App() {
             <div className="secure-label"><span>✓</span> Espace sécurisé</div>
           </div>
 
-          {active === "overview" ? <Overview onNavigate={selectSection} communityText={communityText} /> : active === "platforms" ? <PlatformLinkPanel /> : <SectionPage section={active} communityText={communityText} />}
+          {active === "overview" ? <><GasBufferPanel /><MatrixPaymentPanel /><Overview onNavigate={selectSection} communityText={communityText} /></> : active === "platforms" ? <PlatformLinkPanel /> : <SectionPage section={active} communityText={communityText} />}
           <footer className="footer">
             <span>© {new Date().getFullYear()} POINT FOCAL MATRIX</span>
             <span>Une plateforme · Un parcours · Une communauté</span>
