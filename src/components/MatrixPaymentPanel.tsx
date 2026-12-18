@@ -130,6 +130,7 @@ export default function MatrixPaymentPanel() {
         <div key={notice.id}>
           <p>{notice.kind === "km_sponsor" ? "Paiement KM confirmé."
             : notice.kind === "km_member" ? "Ton entrée N1 a été financée par ton KM."
+            : notice.kind === "surplus_root" ? "Le remboursement D1 a été crédité à la racine."
             : "Ton entrée N1 a été financée par le surplus gaz."}</p>
           {notice.joinPointFocal && <a href="https://pointfocalapp.com">Joindre gratuitement Point Focal</a>}
         </div>
