@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
 
-type AuthMode = "signup" | "login" | "forgot" | "update" | "confirm";
+type AuthMode = "signup" | "login" | "forgot" | "update" | "confirm" | "resend";
 
 export default function AuthGate({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
@@ -81,7 +81,6 @@ export default function AuthGate({ children }: { children: ReactNode }) {
       setMode("confirm");
       setPassword("");
       setConfirmPassword("");
-      setMessage("Un e-mail de confirmation vient de vous être envoyé. Cliquez sur le lien reçu pour activer votre compte.");
     }
     setBusy(false);
   };
@@ -95,9 +94,41 @@ export default function AuthGate({ children }: { children: ReactNode }) {
       email: email.trim().toLowerCase(),
       password,
     });
-    if (authError) setError(authError.message);
-    else if (data.session) setSession(data.session);
+    if (authError?.code === "email_not_confirmed") {
+      setError("Votre adresse e-mail doit être confirmée. Vous pouvez renvoyer le lien de confirmation.");
+    } else if (authError?.code === "invalid_credentials") {
+      setError("Adresse e-mail ou mot de passe incorrect.");
+    } else if (authError) {
+      setError(authError.message);
+    } else if (data.session) {
+      setSession(data.session);
+    }
     setBusy(false);
+  };
+
+  const handleResendConfirmation = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!supabase || busy) return;
+    clearFeedback();
+    setBusy(true);
+    try {
+      const { error: authError } = await supabase.auth.resend({
+        type: "signup",
+        email: email.trim().toLowerCase(),
+        options: { emailRedirectTo: window.location.origin },
+      });
+      if (authError?.status === 429) {
+        setError("Veuillez patienter avant de demander un autre lien.");
+      } else if (authError) {
+        setError("Le lien de confirmation n’a pas pu être envoyé. Réessayez dans quelques instants.");
+      } else {
+        setMessage("Si un compte attend une confirmation à cette adresse, vous recevrez un nouveau lien. Vérifiez aussi vos courriers indésirables.");
+      }
+    } catch {
+      setError("Le lien de confirmation n’a pas pu être envoyé. Réessayez dans quelques instants.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   const handleForgotPassword = async (event: FormEvent<HTMLFormElement>) => {
@@ -171,8 +202,8 @@ export default function AuthGate({ children }: { children: ReactNode }) {
 
   return <main className="auth-screen"><section className="auth-card">
     <div className="auth-brand">PF<span>M</span></div><div className="eyebrow">ESPACE MEMBRE · BNB SMART CHAIN</div>
-    <h1>{mode === "confirm" ? "Confirmez votre adresse e-mail" : mode === "forgot" ? "Mot de passe oublié ?" : "Bienvenue dans votre espace"}</h1>
-    <p className="auth-intro">{mode === "confirm" ? <>Un e-mail de confirmation a été envoyé à <strong>{email}</strong>. Cliquez sur le lien contenu dans ce message pour activer votre compte.</> : mode === "forgot" ? "Saisissez votre adresse e-mail pour recevoir un lien de récupération." : "Inscrivez-vous ou connectez-vous avec votre adresse e-mail et votre mot de passe."}</p>
+    <h1>{(mode === "confirm" || mode === "resend") ? "Confirmez votre adresse e-mail" : mode === "forgot" ? "Mot de passe oublié ?" : "Bienvenue dans votre espace"}</h1>
+    <p className="auth-intro">{mode === "confirm" ? "Ouvrez le lien de confirmation pour activer votre compte. Si le lien manque ou a expiré, demandez-en un nouveau." : mode === "resend" ? "Saisissez l’adresse e-mail utilisée lors de l’inscription." : mode === "forgot" ? "Saisissez votre adresse e-mail pour recevoir un lien de récupération." : "Inscrivez-vous ou connectez-vous avec votre adresse e-mail et votre mot de passe."}</p>
 
     {(mode === "signup" || mode === "login") && <div className="auth-tabs">
       <button type="button" className={mode === "signup" ? "selected" : ""} onClick={() => {setMode("signup");clearFeedback();}}>Inscription</button>
@@ -195,6 +226,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
       <label>Mot de passe<div style={{ position: "relative", display: "flex", alignItems: "center" }}><input style={{ width: "100%", paddingRight: "3.25rem" }} type={showPassword ? "text" : "password"} value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password" required /><button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"} title={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"} style={{ position: "absolute", right: "0.75rem", border: 0, background: "transparent", cursor: "pointer", padding: "0.25rem" }}>{showPassword ? "🙈" : "👁️"}</button></div></label>
       <button className="auth-submit" disabled={busy}>{busy ? "Connexion…" : "Se connecter"}</button>
       <button type="button" className="auth-back" onClick={()=>{setMode("forgot");clearFeedback();}}>Mot de passe oublié ?</button>
+      <button type="button" className="auth-back" disabled={busy} onClick={() => { setMode("resend"); setPassword(""); setShowPassword(false); clearFeedback(); }}>Renvoyer le lien de confirmation</button>
     </form>}
 
     {mode === "forgot" && <form onSubmit={handleForgotPassword} className="auth-form">
@@ -203,13 +235,14 @@ export default function AuthGate({ children }: { children: ReactNode }) {
       <button type="button" className="auth-back" onClick={()=>{setMode("login");clearFeedback();}}>Retour à la connexion</button>
     </form>}
 
-    {mode === "confirm" && <div className="auth-form">
-      <div className="auth-message" role="status">Consultez votre boîte de réception et cliquez sur le lien de confirmation envoyé par POINT FOCAL MATRIX.</div>
-      <button type="button" className="auth-back" onClick={()=>{setMode("login");clearFeedback();}}>Retour à la connexion</button>
-    </div>}
+    {(mode === "confirm" || mode === "resend") && <form onSubmit={handleResendConfirmation} className="auth-form">
+      <label>Adresse e-mail<input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="vous@exemple.com" autoComplete="email" disabled={busy} required /></label>
+      <button className="auth-submit" disabled={busy}>{busy ? "Envoi…" : "Renvoyer le lien de confirmation"}</button>
+      <button type="button" className="auth-back" disabled={busy} onClick={() => { setMode("login"); clearFeedback(); }}>Retour à la connexion</button>
+    </form>}
 
     {error && <div className="auth-error" role="alert">{error}</div>}
-    {message && mode !== "confirm" && <div className="auth-message" role="status">{message}</div>}
+    {message && <div className="auth-message" role="status">{message}</div>}
     <div className="auth-footnote">Compte protégé par mot de passe et confirmation de l’adresse e-mail.</div>
   </section></main>;
 }
