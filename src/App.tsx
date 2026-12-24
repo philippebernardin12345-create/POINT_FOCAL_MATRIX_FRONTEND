@@ -19,7 +19,7 @@ const navigation: { id: SectionId; label: string; icon: string }[] = [
   { id: "bonus", label: "Bonus de parrainage", icon: "✳" },
   { id: "withdraw", label: "Retrait", icon: "⇧" },
   { id: "transactions", label: "Transactions", icon: "↔" },
-  { id: "referrals", label: "Filleuls propres et majeurs", icon: "♧" },
+  { id: "referrals", label: "Filleuls directs", icon: "♧" },
   { id: "guide", label: "Guide POINT FOCAL MATRIX", icon: "?" },
   { id: "settings", label: "Paramètres", icon: "⚙" },
   { id: "point-focal", label: "Plateforme POINT FOCAL", icon: "◎" },
@@ -32,7 +32,7 @@ const titles: Record<SectionId, string> = {
   bonus: "Bonus de parrainage",
   withdraw: "Retrait",
   transactions: "Transactions",
-  referrals: "Filleuls propres et majeurs",
+  referrals: "Filleuls directs",
   guide: "Guide POINT FOCAL MATRIX",
   settings: "Paramètres",
   "point-focal": "La plateforme POINT FOCAL",
@@ -209,7 +209,7 @@ function Overview({ onNavigate, platformText }: { onNavigate: (id: SectionId) =>
           <div className="panel-title"><div><h3>Accès rapides</h3><p>Les actions principales</p></div></div>
           <button className="quick-link" onClick={() => onNavigate("pay")}><span className="quick-icon">↗</span><span><b>Effectuer un paiement</b><small>Consulter les étapes de paiement</small></span><i>→</i></button>
           <button className="quick-link" onClick={() => onNavigate("transactions")}><span className="quick-icon">↔</span><span><b>Mes transactions</b><small>Consulter l'historique</small></span><i>→</i></button>
-          <button className="quick-link" onClick={() => onNavigate("referrals")}><span className="quick-icon">♧</span><span><b>Mon réseau</b><small>Filleuls personnels et majeurs</small></span><i>→</i></button>
+          <button className="quick-link" onClick={() => onNavigate("referrals")}><span className="quick-icon">♧</span><span><b>Mon réseau</b><small>Filleuls directs</small></span><i>→</i></button>
         </div>
       </section>
       <div className="notice"><span>i</span><p><strong>Information :</strong> cette première interface est une base de travail. Aucun paiement, retrait ou bonus n'est simulé ni confirmé à ce stade.</p></div>
@@ -229,7 +229,7 @@ function SectionPage({ section, platformText }: { section: SectionId; platformTe
     bonus: "Retrouvez les bonus de parrainage confirmés et leur historique.",
     withdraw: "Les informations de retrait, les frais éventuels et le statut des demandes seront affichés ici.",
     transactions: "Consultez l'historique vérifié de vos opérations et leurs confirmations blockchain.",
-    referrals: "Retrouvez vos filleuls personnels et les membres majeurs de votre réseau.",
+    referrals: "Retrouvez les membres inscrits directement via votre lien d’invitation.",
     guide: "Le guide expliquera l'inscription, les paiements, les niveaux, les règles et la sécurité.",
     settings: "Gérez vos informations de compte et vos préférences.",
     "point-focal": "Accédez gratuitement à la plateforme officielle POINT FOCAL sur pointfocalapp.com.",
