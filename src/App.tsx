@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 type SectionId =
   | "overview"
   | "pay"
+  | "line1"
+  | "line2"
   | "level"
   | "bonus"
   | "withdraw"
@@ -15,7 +17,9 @@ type SectionId =
 const navigation: { id: SectionId; label: string; icon: string }[] = [
   { id: "overview", label: "Vue générale", icon: "⌂" },
   { id: "pay", label: "Effectuer un paiement", icon: "↗" },
-  { id: "level", label: "Mon niveau et mes dons", icon: "▤" },
+  { id: "line1", label: "Ligne 1", icon: "Ⅰ" },
+  { id: "line2", label: "Ligne 2", icon: "Ⅱ" },
+  { id: "level", label: "Comptes et positions", icon: "▤" },
   { id: "bonus", label: "Bonus de parrainage", icon: "✳" },
   { id: "withdraw", label: "Retrait", icon: "⇧" },
   { id: "transactions", label: "Transactions", icon: "↔" },
@@ -28,7 +32,9 @@ const navigation: { id: SectionId; label: string; icon: string }[] = [
 const titles: Record<SectionId, string> = {
   overview: "Vue générale",
   pay: "Effectuer un paiement",
-  level: "Mon niveau et mes dons",
+  line1: "Ligne 1",
+  line2: "Ligne 2",
+  level: "Comptes et positions",
   bonus: "Bonus de parrainage",
   withdraw: "Retrait",
   transactions: "Transactions",
@@ -151,7 +157,7 @@ function App() {
               <h1>{titles[active]}</h1>
               <p className="subheading">Bienvenue dans votre espace POINT FOCAL MATRIX.</p>
             </div>
-            <div className="secure-label"><span>✓</span> Espace sécurisé</div>
+            <div className="secure-label"><span>✓</span> Espace membre</div>
           </div>
 
           {active === "overview" ? <Overview onNavigate={selectSection} platformText={platformText} /> : <SectionPage section={active} platformText={platformText} />}
@@ -189,7 +195,7 @@ function Overview({ onNavigate, platformText }: { onNavigate: (id: SectionId) =>
       <div className="section-heading"><div><h2>Mon tableau de bord</h2><p>Les données réelles apparaîtront après connexion au backend.</p></div><span className="live-tag">APERÇU</span></div>
 
       <section className="stats-grid">
-        <InfoCard label="NIVEAU ACTUEL" value="—" detail="En attente des données du compte" icon="▤" />
+        <InfoCard label="STATUT DU COMPTE" value="—" detail="En attente des données du compte" icon="▤" />
         <InfoCard label="SOLDE DISPONIBLE" value="— BNB" detail="Solde à récupérer depuis le backend" icon="◈" />
         <InfoCard label="BONUS DE PARRAINAGE" value="— BNB" detail="Calculé par le système" icon="✳" />
         <InfoCard label="FILLEULS PERSONNELS" value="—" detail="Nombre confirmé par le serveur" icon="♧" />
@@ -201,8 +207,8 @@ function Overview({ onNavigate, platformText }: { onNavigate: (id: SectionId) =>
           <div className="empty-state">
             <div className="empty-icon">▥</div>
             <strong>Votre progression sera affichée ici</strong>
-            <p>Les niveaux, dons et conditions seront chargés depuis les données officielles de votre compte.</p>
-            <button className="text-button" onClick={() => onNavigate("level")}>Consulter les niveaux <span>→</span></button>
+            <p>Les comptes, positions et statuts seront chargés depuis les données officielles de votre compte.</p>
+            <button className="text-button" onClick={() => onNavigate("level")}>Consulter mes positions <span>→</span></button>
           </div>
         </div>
         <div className="panel quick-panel">
@@ -225,22 +231,25 @@ function SectionPage({ section, platformText }: { section: SectionId; platformTe
   const descriptions: Record<SectionId, string> = {
     overview: "",
     pay: "Les instructions de paiement en BNB sur BNB Smart Chain seront affichées ici après raccordement au backend et au contrat.",
-    level: "Consultez votre niveau, les dons attendus et les conditions de progression calculées par le système.",
+    line1: "Les données de cette ligne ne sont pas encore disponibles.",
+    line2: "Les données de cette ligne ne sont pas encore disponibles.",
+    level: "Consultez les comptes et positions associés à votre profil.",
     bonus: "Retrouvez les bonus de parrainage confirmés et leur historique.",
     withdraw: "Les informations de retrait, les frais éventuels et le statut des demandes seront affichés ici.",
     transactions: "Consultez l'historique vérifié de vos opérations et leurs confirmations blockchain.",
     referrals: "Retrouvez les membres inscrits directement via votre lien d’invitation.",
-    guide: "Le guide expliquera l'inscription, les paiements, les niveaux, les règles et la sécurité.",
+    guide: "Le guide présente les précautions de sécurité et les informations de compte.",
     settings: "Gérez vos informations de compte et vos préférences.",
     "point-focal": "Accédez gratuitement à la plateforme officielle POINT FOCAL sur pointfocalapp.com.",
   };
+  if (section === "point-focal") return <section className="placeholder-panel"><h2>Plateforme POINT FOCAL</h2><a className="community-button community-button-large" href={platformUrl} target="_blank" rel="noopener noreferrer"><strong>{platformText.button}</strong><small>{platformText.subtitle}</small></a></section>;
+  if (section === "guide") return <section className="panel"><h2>Guide de sécurité</h2><p>Ne communiquez jamais votre phrase de récupération, votre clé privée ou votre mot de passe. Vérifiez le réseau et le destinataire avant toute transaction. Aucun rendement n’est garanti.</p><p>Les opérations financières ne sont pas disponibles dans cette interface de préparation.</p></section>;
   return (
     <section className="placeholder-panel">
       <div className="placeholder-icon">{navigation.find((item) => item.id === section)?.icon}</div>
       <div className="eyebrow">MODULE EN PRÉPARATION</div>
       <h2>{titles[section]}</h2>
       <p>{descriptions[section]}</p>
-      {section === "point-focal" && <a className="community-button community-button-large" href={platformUrl} target="_blank" rel="noopener noreferrer"><strong>{platformText.button}</strong><small>{platformText.subtitle}</small></a>}
       <div className="module-status"><span /> Interface en construction — connexion backend à venir</div>
     </section>
   );
