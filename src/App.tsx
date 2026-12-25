@@ -160,7 +160,7 @@ function App() {
             <div className="secure-label"><span>✓</span> Espace membre</div>
           </div>
 
-          {active === "overview" ? <Overview onNavigate={selectSection} platformText={platformText} /> : <SectionPage section={active} platformText={platformText} />}
+          {active === "overview" ? <Overview onNavigate={selectSection} platformText={platformText} /> : <SectionPage section={active} platformText={platformText} language={language} onLanguageChange={setLanguage} />}
           <footer className="footer">
             <span>© {new Date().getFullYear()} POINT FOCAL MATRIX</span>
             <span>Une plateforme · Un parcours · Des opportunités</span>
@@ -227,7 +227,7 @@ function InfoCard({ label, value, detail, icon }: { label: string; value: string
   return <article className="stat-card"><div className="stat-top"><span>{label}</span><i>{icon}</i></div><strong className="stat-value">{value}</strong><small>{detail}</small></article>;
 }
 
-function SectionPage({ section, platformText }: { section: SectionId; platformText: { button: string; subtitle: string } }) {
+function SectionPage({ section, platformText, language, onLanguageChange }: { section: SectionId; platformText: { button: string; subtitle: string }; language: string; onLanguageChange: (value: string) => void }) {
   const descriptions: Record<SectionId, string> = {
     overview: "",
     pay: "Les instructions de paiement en BNB sur BNB Smart Chain seront affichées ici après raccordement au backend et au contrat.",
@@ -242,6 +242,7 @@ function SectionPage({ section, platformText }: { section: SectionId; platformTe
     settings: "Gérez vos informations de compte et vos préférences.",
     "point-focal": "Accédez gratuitement à la plateforme officielle POINT FOCAL sur pointfocalapp.com.",
   };
+  if (section === "settings") return <section className="panel"><h2>Préférences de cet appareil</h2><label htmlFor="settings-language">Langue préférée</label><div className="language-control"><select id="settings-language" value={language} onChange={(event) => onLanguageChange(event.target.value)}>{languages.map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select></div><p>Cette préférence est enregistrée sur cet appareil. La traduction intégrale de l’interface reste à compléter.</p><button type="button" className="text-button" onClick={() => onLanguageChange("fr")}>Rétablir le français</button><h3>Informations du compte</h3><p>Les données du profil ne sont pas disponibles dans cette version. Aucune modification du compte ou du portefeuille ne peut être effectuée ici.</p></section>;
   if (section === "point-focal") return <section className="placeholder-panel"><h2>Plateforme POINT FOCAL</h2><a className="community-button community-button-large" href={platformUrl} target="_blank" rel="noopener noreferrer"><strong>{platformText.button}</strong><small>{platformText.subtitle}</small></a></section>;
   if (section === "guide") return <section className="panel"><h2>Guide de sécurité</h2><p>Ne communiquez jamais votre phrase de récupération, votre clé privée ou votre mot de passe. Vérifiez le réseau et le destinataire avant toute transaction. Aucun rendement n’est garanti.</p><p>Les opérations financières ne sont pas disponibles dans cette interface de préparation.</p></section>;
   return (
