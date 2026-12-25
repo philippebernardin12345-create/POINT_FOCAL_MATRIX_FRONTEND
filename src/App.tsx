@@ -46,6 +46,34 @@ function MemberProfilePanel({ editable = false }: { editable?: boolean }) {
   return <section className="panel"><h2>Mon profil</h2>{profile ? <dl style={{overflowWrap:"anywhere"}}><dt>Nom</dt><dd>{profile.display_name}</dd><dt>Code membre</dt><dd>{profile.member_code}</dd><dt>Statut administratif</dt><dd>{profile.account_status}</dd><dt>Portefeuille enregistré</dt><dd>{profile.wallet_address || "Non renseigné"}</dd><dt>Réseau enregistré</dt><dd>{profile.wallet_network || "Non renseigné"}</dd></dl> : <p role="status">{status}</p>}<button type="button" className="text-button" onClick={() => setAttempt(n => n + 1)}>Actualiser le profil</button>{editable && profile && (editing ? <form onSubmit={e => { e.preventDefault(); void saveName(); }}><label>Nom d’affichage<input value={name} onChange={e => setName(e.target.value)} required maxLength={80} disabled={busy} /></label><button type="submit" disabled={busy || !name.trim()}>Enregistrer</button><button type="button" disabled={busy} onClick={() => setEditing(false)}>Annuler</button></form> : <button type="button" className="text-button" onClick={() => {setName(profile.display_name); setEditing(true); setFeedback("");}}>Modifier mon profil</button>)}{feedback && <p role="status">{feedback}</p>}<p>Le statut administratif ne confirme pas un paiement. Seul le nom est modifiable ici.</p></section>;
 }
 
+function AccountSecurityPanel() {
+  const [email, setEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  async function request(kind: "email" | "password") {
+    const client = supabase;
+    if (!client || busy) return;
+    setBusy(true); setMessage("");
+    try {
+      const { data, error } = await client.auth.getUser();
+      if (error || !data.user?.email) throw new Error("Session");
+      if (kind === "password") {
+        const result = await client.auth.resetPasswordForEmail(data.user.email, { redirectTo: window.location.origin + "/?auth=recovery" });
+        if (result.error) throw result.error;
+        setMessage("Un lien de réinitialisation a été demandé pour votre adresse actuelle.");
+      } else {
+        const next = email.trim().toLowerCase();
+        if (!next || next === data.user.email.toLowerCase()) { setMessage("Saisissez une nouvelle adresse différente."); return; }
+        const result = await client.auth.updateUser({ email: next }, { emailRedirectTo: window.location.origin });
+        if (result.error) throw result.error;
+        setMessage("Demande enregistrée. Suivez les instructions de confirmation envoyées par e-mail.");
+        setEmail("");
+      }
+    } catch { setMessage("Demande impossible. Vérifiez votre connexion ou reconnectez-vous."); } finally { setBusy(false); }
+  }
+  return <section className="panel"><h2>Sécurité du compte</h2><h3>Mot de passe</h3><p>Demandez un lien de réinitialisation à votre adresse actuelle.</p><button type="button" disabled={busy} onClick={() => void request("password")}>Envoyer le lien</button><h3>Adresse e-mail</h3><form onSubmit={e => {e.preventDefault(); void request("email");}}><label>Nouvelle adresse<input type="email" autoComplete="email" required value={email} disabled={busy} onChange={e => setEmail(e.target.value)} /></label><button type="submit" disabled={busy}>Demander la modification</button></form><p role="status">{message}</p></section>;
+}
+
 type SectionId =
   | "overview"
   | "pay"
@@ -289,7 +317,7 @@ function SectionPage({ section, platformText, language, onLanguageChange }: { se
     settings: "Gérez vos informations de compte et vos préférences.",
     "point-focal": "Accédez gratuitement à la plateforme officielle POINT FOCAL sur pointfocalapp.com.",
   };
-  if (section === "settings") return <><section className="panel"><h2>Préférences de cet appareil</h2><label htmlFor="settings-language">Langue préférée</label><div className="language-control"><select id="settings-language" value={language} onChange={(event) => onLanguageChange(event.target.value)}>{languages.map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select></div><p>Cette préférence est enregistrée sur cet appareil. La traduction intégrale de l’interface reste à compléter.</p><button type="button" className="text-button" onClick={() => onLanguageChange("fr")}>Rétablir le français</button></section><MemberProfilePanel editable /></>;
+  if (section === "settings") return <><section className="panel"><h2>Préférences de cet appareil</h2><label htmlFor="settings-language">Langue préférée</label><div className="language-control"><select id="settings-language" value={language} onChange={(event) => onLanguageChange(event.target.value)}>{languages.map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select></div><p>Cette préférence est enregistrée sur cet appareil. La traduction intégrale de l’interface reste à compléter.</p><button type="button" className="text-button" onClick={() => onLanguageChange("fr")}>Rétablir le français</button></section><MemberProfilePanel editable /><AccountSecurityPanel /></>;
   if (section === "point-focal") return <section className="placeholder-panel"><h2>Plateforme POINT FOCAL</h2><a className="community-button community-button-large" href={platformUrl} target="_blank" rel="noopener noreferrer"><strong>{platformText.button}</strong><small>{platformText.subtitle}</small></a></section>;
   if (section === "guide") return <section className="panel"><h2>Guide de sécurité</h2><p>Ne communiquez jamais votre phrase de récupération, votre clé privée ou votre mot de passe. Vérifiez le réseau et le destinataire avant toute transaction. Aucun rendement n’est garanti.</p><p>Les opérations financières ne sont pas disponibles dans cette interface de préparation.</p></section>;
   return (
