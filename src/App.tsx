@@ -2,7 +2,24 @@ import { useEffect, useState } from "react";
 import { supabase } from "./lib/supabase";
 
 type MemberProfile = { display_name: string; member_code: string; account_status: string; wallet_address: string | null; wallet_network: string | null };
-function MemberProfilePanel() {
+function MemberProfilePanel({ editable = false }: { editable?: boolean }) {
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [feedback, setFeedback] = useState("");
+  async function saveName() {
+    const client = supabase;
+    const value = name.trim();
+    if (!client || busy || !value || value.length > 80) return;
+    setBusy(true); setFeedback("");
+    try {
+      const { data: auth, error: authError } = await client.auth.getUser();
+      if (authError || !auth.user) throw new Error("Session");
+      const { data, error } = await client.from("member_profiles").update({ display_name: value }).eq("id", auth.user.id).select("display_name").single();
+      if (error || !data) throw new Error("Update");
+      setEditing(false); setFeedback("Nom enregistré."); setAttempt(n => n + 1);
+    } catch { setFeedback("Modification impossible. Réessayez."); } finally { setBusy(false); }
+  }
   const [profile, setProfile] = useState<MemberProfile | null>(null);
   const [status, setStatus] = useState("Chargement du profil…");
   const [attempt, setAttempt] = useState(0);
@@ -26,7 +43,7 @@ function MemberProfilePanel() {
     void load();
     return () => { alive = false; };
   }, [attempt]);
-  return <section className="panel"><h2>Mon profil</h2>{profile ? <dl style={{overflowWrap:"anywhere"}}><dt>Nom</dt><dd>{profile.display_name}</dd><dt>Code membre</dt><dd>{profile.member_code}</dd><dt>Statut administratif</dt><dd>{profile.account_status}</dd><dt>Portefeuille enregistré</dt><dd>{profile.wallet_address || "Non renseigné"}</dd><dt>Réseau enregistré</dt><dd>{profile.wallet_network || "Non renseigné"}</dd></dl> : <p role="status">{status}</p>}<button type="button" className="text-button" onClick={() => setAttempt(n => n + 1)}>Actualiser le profil</button><p>Lecture seule. Le statut administratif ne confirme pas un paiement.</p></section>;
+  return <section className="panel"><h2>Mon profil</h2>{profile ? <dl style={{overflowWrap:"anywhere"}}><dt>Nom</dt><dd>{profile.display_name}</dd><dt>Code membre</dt><dd>{profile.member_code}</dd><dt>Statut administratif</dt><dd>{profile.account_status}</dd><dt>Portefeuille enregistré</dt><dd>{profile.wallet_address || "Non renseigné"}</dd><dt>Réseau enregistré</dt><dd>{profile.wallet_network || "Non renseigné"}</dd></dl> : <p role="status">{status}</p>}<button type="button" className="text-button" onClick={() => setAttempt(n => n + 1)}>Actualiser le profil</button>{editable && profile && (editing ? <form onSubmit={e => { e.preventDefault(); void saveName(); }}><label>Nom d’affichage<input value={name} onChange={e => setName(e.target.value)} required maxLength={80} disabled={busy} /></label><button type="submit" disabled={busy || !name.trim()}>Enregistrer</button><button type="button" disabled={busy} onClick={() => setEditing(false)}>Annuler</button></form> : <button type="button" className="text-button" onClick={() => {setName(profile.display_name); setEditing(true); setFeedback("");}}>Modifier mon profil</button>)}{feedback && <p role="status">{feedback}</p>}<p>Le statut administratif ne confirme pas un paiement. Seul le nom est modifiable ici.</p></section>;
 }
 
 type SectionId =
@@ -272,7 +289,7 @@ function SectionPage({ section, platformText, language, onLanguageChange }: { se
     settings: "Gérez vos informations de compte et vos préférences.",
     "point-focal": "Accédez gratuitement à la plateforme officielle POINT FOCAL sur pointfocalapp.com.",
   };
-  if (section === "settings") return <><section className="panel"><h2>Préférences de cet appareil</h2><label htmlFor="settings-language">Langue préférée</label><div className="language-control"><select id="settings-language" value={language} onChange={(event) => onLanguageChange(event.target.value)}>{languages.map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select></div><p>Cette préférence est enregistrée sur cet appareil. La traduction intégrale de l’interface reste à compléter.</p><button type="button" className="text-button" onClick={() => onLanguageChange("fr")}>Rétablir le français</button></section><MemberProfilePanel /></>;
+  if (section === "settings") return <><section className="panel"><h2>Préférences de cet appareil</h2><label htmlFor="settings-language">Langue préférée</label><div className="language-control"><select id="settings-language" value={language} onChange={(event) => onLanguageChange(event.target.value)}>{languages.map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select></div><p>Cette préférence est enregistrée sur cet appareil. La traduction intégrale de l’interface reste à compléter.</p><button type="button" className="text-button" onClick={() => onLanguageChange("fr")}>Rétablir le français</button></section><MemberProfilePanel editable /></>;
   if (section === "point-focal") return <section className="placeholder-panel"><h2>Plateforme POINT FOCAL</h2><a className="community-button community-button-large" href={platformUrl} target="_blank" rel="noopener noreferrer"><strong>{platformText.button}</strong><small>{platformText.subtitle}</small></a></section>;
   if (section === "guide") return <section className="panel"><h2>Guide de sécurité</h2><p>Ne communiquez jamais votre phrase de récupération, votre clé privée ou votre mot de passe. Vérifiez le réseau et le destinataire avant toute transaction. Aucun rendement n’est garanti.</p><p>Les opérations financières ne sont pas disponibles dans cette interface de préparation.</p></section>;
   return (
