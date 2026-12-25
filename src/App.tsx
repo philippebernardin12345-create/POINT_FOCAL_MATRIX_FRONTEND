@@ -1,4 +1,33 @@
 import { useEffect, useState } from "react";
+import { supabase } from "./lib/supabase";
+
+type MemberProfile = { display_name: string; member_code: string; account_status: string; wallet_address: string | null; wallet_network: string | null };
+function MemberProfilePanel() {
+  const [profile, setProfile] = useState<MemberProfile | null>(null);
+  const [status, setStatus] = useState("Chargement du profil…");
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    const client = supabase;
+    setProfile(null);
+    setStatus("Chargement du profil…");
+    async function load() {
+      if (!client) { if (alive) setStatus("Connexion non configurée."); return; }
+      try {
+        const { data: auth, error: authError } = await client.auth.getUser();
+        if (authError || !auth.user) { if (alive) setStatus("Session non vérifiée."); return; }
+        const { data, error } = await client.from("member_profiles").select("display_name,member_code,account_status,wallet_address,wallet_network").eq("id", auth.user.id).maybeSingle();
+        if (!alive) return;
+        if (error) { setStatus("Impossible de charger le profil."); return; }
+        if (!data) { setStatus("Profil introuvable."); return; }
+        setProfile(data as MemberProfile); setStatus("");
+      } catch { if (alive) setStatus("Connexion indisponible."); }
+    }
+    void load();
+    return () => { alive = false; };
+  }, [attempt]);
+  return <section className="panel"><h2>Mon profil</h2>{profile ? <dl style={{overflowWrap:"anywhere"}}><dt>Nom</dt><dd>{profile.display_name}</dd><dt>Code membre</dt><dd>{profile.member_code}</dd><dt>Statut administratif</dt><dd>{profile.account_status}</dd><dt>Portefeuille enregistré</dt><dd>{profile.wallet_address || "Non renseigné"}</dd><dt>Réseau enregistré</dt><dd>{profile.wallet_network || "Non renseigné"}</dd></dl> : <p role="status">{status}</p>}<button type="button" className="text-button" onClick={() => setAttempt(n => n + 1)}>Actualiser le profil</button><p>Lecture seule. Le statut administratif ne confirme pas un paiement.</p></section>;
+}
 
 type SectionId =
   | "overview"
@@ -192,6 +221,7 @@ function Overview({ onNavigate, platformText }: { onNavigate: (id: SectionId) =>
         </div>
       </section>
 
+      <MemberProfilePanel />
       <div className="section-heading"><div><h2>Mon tableau de bord</h2><p>Les données réelles apparaîtront après connexion au backend.</p></div><span className="live-tag">APERÇU</span></div>
 
       <section className="stats-grid">
@@ -242,7 +272,7 @@ function SectionPage({ section, platformText, language, onLanguageChange }: { se
     settings: "Gérez vos informations de compte et vos préférences.",
     "point-focal": "Accédez gratuitement à la plateforme officielle POINT FOCAL sur pointfocalapp.com.",
   };
-  if (section === "settings") return <section className="panel"><h2>Préférences de cet appareil</h2><label htmlFor="settings-language">Langue préférée</label><div className="language-control"><select id="settings-language" value={language} onChange={(event) => onLanguageChange(event.target.value)}>{languages.map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select></div><p>Cette préférence est enregistrée sur cet appareil. La traduction intégrale de l’interface reste à compléter.</p><button type="button" className="text-button" onClick={() => onLanguageChange("fr")}>Rétablir le français</button><h3>Informations du compte</h3><p>Les données du profil ne sont pas disponibles dans cette version. Aucune modification du compte ou du portefeuille ne peut être effectuée ici.</p></section>;
+  if (section === "settings") return <><section className="panel"><h2>Préférences de cet appareil</h2><label htmlFor="settings-language">Langue préférée</label><div className="language-control"><select id="settings-language" value={language} onChange={(event) => onLanguageChange(event.target.value)}>{languages.map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select></div><p>Cette préférence est enregistrée sur cet appareil. La traduction intégrale de l’interface reste à compléter.</p><button type="button" className="text-button" onClick={() => onLanguageChange("fr")}>Rétablir le français</button></section><MemberProfilePanel /></>;
   if (section === "point-focal") return <section className="placeholder-panel"><h2>Plateforme POINT FOCAL</h2><a className="community-button community-button-large" href={platformUrl} target="_blank" rel="noopener noreferrer"><strong>{platformText.button}</strong><small>{platformText.subtitle}</small></a></section>;
   if (section === "guide") return <section className="panel"><h2>Guide de sécurité</h2><p>Ne communiquez jamais votre phrase de récupération, votre clé privée ou votre mot de passe. Vérifiez le réseau et le destinataire avant toute transaction. Aucun rendement n’est garanti.</p><p>Les opérations financières ne sont pas disponibles dans cette interface de préparation.</p></section>;
   return (
