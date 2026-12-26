@@ -1,8 +1,8 @@
 import { useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { signInWithMatrixWallet } from "../lib/web3Auth";
+import { signInWithMatrixWallet, type Provider } from "../lib/web3Auth";
 
-export default function Web3SignIn({ onAuthenticated }: { onAuthenticated: (session: Session) => void }) {
+export default function Web3SignIn({ onAuthenticated, getWallet }: { onAuthenticated: (session: Session) => void; getWallet?: () => Promise<Provider> }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function connect() {
@@ -10,7 +10,7 @@ export default function Web3SignIn({ onAuthenticated }: { onAuthenticated: (sess
     setBusy(true);
     setError("");
     try {
-      const session = await signInWithMatrixWallet();
+      const session = await signInWithMatrixWallet(await getWallet?.());
       onAuthenticated(session);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Connexion impossible. Réessayez.");
