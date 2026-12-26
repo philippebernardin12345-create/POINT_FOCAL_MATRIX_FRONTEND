@@ -1,23 +1,26 @@
 import { useState } from "react";
 import Web3Registration from "./Web3Registration";
 import Web3SignIn from "./Web3SignIn";
+import Web3Turnstile from "./Web3Turnstile";
 import { registerMatrixWallet } from "../lib/web3Registration";
 import { supabase } from "../lib/supabase";
 
 // Isolated preview only. Parent supplies a fresh Turnstile token and resets
 // the widget after every attempt. Never mount the financial dashboard here.
-export default function Web3PreviewGate({ captchaToken, resetCaptcha }: {
-  captchaToken: string;
-  resetCaptcha: () => void;
-}) {
+export default function Web3PreviewGate({ siteKey }: { siteKey: string }) {
+  const [captchaToken, setCaptchaToken] = useState("");
+  const [captchaVersion, setCaptchaVersion] = useState(0);
+  function resetCaptcha() { setCaptchaToken(""); setCaptchaVersion(v => v + 1); }
   const [mode, setMode] = useState<"register" | "login">("register");
   const [message, setMessage] = useState("");
   return <section>
-    <button type="button" onClick={() => { setMessage(""); setMode(mode === "register" ? "login" : "register"); }}>
+    <button type="button" onClick={() => { setMessage(""); resetCaptcha(); setMode(mode === "register" ? "login" : "register"); }}>
       {mode === "register" ? "Déjà membre ? Se connecter" : "Créer un compte"}
     </button>
+    {mode === "register" && <Web3Turnstile key={captchaVersion} siteKey={siteKey} onToken={setCaptchaToken}/>}
     {mode === "register" ? <Web3Registration register={async details => {
       try {
+        if (!captchaToken) throw new Error("Terminez la vérification de sécurité.");
         await registerMatrixWallet(details, captchaToken);
         setMessage("Profil confirmé. Accès au tableau de bord non activé dans cet aperçu.");
       } finally { resetCaptcha(); }
