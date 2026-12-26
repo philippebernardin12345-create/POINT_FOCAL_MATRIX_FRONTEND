@@ -15,8 +15,9 @@ export default function Web3PreviewGate({ siteKey, getWallet }: { siteKey: strin
   const [mode, setMode] = useState<"register" | "login">("register");
   const [message, setMessage] = useState("");
   const [registering, setRegistering] = useState(false);
+  const [diagnosticSession, setDiagnosticSession] = useState(false);
   return <section>
-    <button type="button" disabled={registering} onClick={() => { setMessage(""); resetCaptcha(); setMode(mode === "register" ? "login" : "register"); }}>
+    <button type="button" disabled={registering || diagnosticSession} onClick={() => { setMessage(""); resetCaptcha(); setMode(mode === "register" ? "login" : "register"); }}>
       {mode === "register" ? "Déjà membre ? Se connecter" : "Créer un compte"}
     </button>
     {mode === "register" && <Web3Turnstile key={captchaVersion} siteKey={siteKey} onToken={setCaptchaToken}/>}
@@ -28,10 +29,16 @@ export default function Web3PreviewGate({ siteKey, getWallet }: { siteKey: strin
         await registerMatrixWallet(details, captchaToken, await getWallet?.());
         setMessage("Profil confirmé. Accès au tableau de bord non activé dans cet aperçu.");
       } finally { resetCaptcha(); setRegistering(false); }
-    }} /> : <Web3SignIn getWallet={getWallet} onAuthenticated={() => {
-      setMessage("Signature reçue. Vérification du profil encore nécessaire.");
-      void supabase?.auth.signOut({ scope: "local" });
+    }} /> : !diagnosticSession && <Web3SignIn getWallet={getWallet} onAuthenticated={() => {
+      setDiagnosticSession(true);
+      setMessage("Signature reçue. Session de diagnostic ouverte. Aucun accès financier.");
     }} />}
+    {diagnosticSession && <button type="button" onClick={async () => {
+      const result = await supabase?.auth.signOut({ scope: "local" });
+      if (!result || result.error) { setMessage("Déconnexion non confirmée. Réessayez."); return; }
+      setDiagnosticSession(false);
+      setMessage("Session de diagnostic fermée.");
+    }}>Fermer la session de test</button>}
     {message && <p role="status">{message}</p>}
   </section>;
 }
