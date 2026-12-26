@@ -1,12 +1,12 @@
 import { supabase } from "./supabase";
 
-type Provider = {
+export type Provider = {
   request(args: { method: string; params?: unknown[] }): Promise<unknown>;
 };
 
-export async function signInWithMatrixWallet() {
+export async function signInWithMatrixWallet(selectedWallet?: Provider) {
   if (!supabase) throw new Error("Supabase non configuré.");
-  const wallet = (window as Window & { ethereum?: Provider }).ethereum;
+  const wallet = selectedWallet ?? (window as Window & { ethereum?: Provider }).ethereum;
   if (!wallet) throw new Error("Ouvrez Matrix dans le navigateur DApp de votre portefeuille.");
   const isBsc = (chain: unknown) => typeof chain === "string" && /^0x[0-9a-f]+$/i.test(chain) && Number(chain) === 56;
   if (!isBsc(await wallet.request({ method: "eth_chainId" }))) {
@@ -21,9 +21,16 @@ export async function signInWithMatrixWallet() {
   }
   const { data, error } = await supabase.auth.signInWithWeb3({
     chain: "ethereum",
+    wallet,
     statement: "Connexion à Matrix Point Focal. Aucune transaction ni autorisation de transfert.",
   });
   if (error) throw error;
   if (!data.session) throw new Error("Session Web3 non créée.");
+  try {
+    if (!isBsc(await wallet.request({ method: "eth_chainId" }))) throw new Error("Le réseau a changé pendant la connexion.");
+  } catch (error) {
+    await supabase.auth.signOut({ scope: "local" });
+    throw error;
+  }
   return data.session;
 }
