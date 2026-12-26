@@ -13,17 +13,20 @@ export default function Web3PreviewGate({ siteKey }: { siteKey: string }) {
   function resetCaptcha() { setCaptchaToken(""); setCaptchaVersion(v => v + 1); }
   const [mode, setMode] = useState<"register" | "login">("register");
   const [message, setMessage] = useState("");
+  const [registering, setRegistering] = useState(false);
   return <section>
-    <button type="button" onClick={() => { setMessage(""); resetCaptcha(); setMode(mode === "register" ? "login" : "register"); }}>
+    <button type="button" disabled={registering} onClick={() => { setMessage(""); resetCaptcha(); setMode(mode === "register" ? "login" : "register"); }}>
       {mode === "register" ? "Déjà membre ? Se connecter" : "Créer un compte"}
     </button>
     {mode === "register" && <Web3Turnstile key={captchaVersion} siteKey={siteKey} onToken={setCaptchaToken}/>}
     {mode === "register" ? <Web3Registration register={async details => {
+      setRegistering(true);
+      setMessage("");
       try {
         if (!captchaToken) throw new Error("Terminez la vérification de sécurité.");
         await registerMatrixWallet(details, captchaToken);
         setMessage("Profil confirmé. Accès au tableau de bord non activé dans cet aperçu.");
-      } finally { resetCaptcha(); }
+      } finally { resetCaptcha(); setRegistering(false); }
     }} /> : <Web3SignIn onAuthenticated={() => {
       setMessage("Signature reçue. Vérification du profil encore nécessaire.");
       void supabase?.auth.signOut({ scope: "local" });
