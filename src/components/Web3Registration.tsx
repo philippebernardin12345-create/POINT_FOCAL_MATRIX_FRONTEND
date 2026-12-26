@@ -8,7 +8,8 @@ export type RegistrationDetails = {
 
 // The caller must verify invitation and wallet ownership server-side,
 // then atomically create the member profile before granting member access.
-export default function Web3Registration({ register }: {
+export default function Web3Registration({ register, captchaReady }: {
+  captchaReady: boolean;
   register: (details: RegistrationDetails) => Promise<void>;
 }) {
   const [name, setName] = useState("");
@@ -18,7 +19,7 @@ export default function Web3Registration({ register }: {
   const [error, setError] = useState("");
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || !captchaReady) return;
     setError("");
     const invitationCode = code.trim().toUpperCase();
     if (!name.trim() || !/^[A-F0-9]{8}$/.test(invitationCode)) {
@@ -41,9 +42,10 @@ export default function Web3Registration({ register }: {
       <label>Nom d'affichage<input required maxLength={80} autoComplete="name" value={name} onChange={e => setName(e.target.value)} /></label>
       <label>Code d'invitation<input required minLength={8} maxLength={8} pattern="[A-Fa-f0-9]{8}" value={code} onChange={e => setCode(e.target.value.toUpperCase())} /></label>
       <label>E-mail (facultatif)<input type="email" maxLength={254} autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></label>
-      <button className="auth-submit" disabled={busy}>{busy ? "Inscription en cours…" : "Connecter mon portefeuille et m'inscrire"}</button>
+      <button className="auth-submit" disabled={busy || !captchaReady}>{busy ? "Inscription en cours…" : "Connecter mon portefeuille et m'inscrire"}</button>
     </form>
     {error && <div className="auth-error" role="alert">{error}</div>}
+    {!captchaReady && !busy && <p role="status">Attendez la validation de sécurité avant de continuer.</p>}
     <p className="auth-footnote">La signature de connexion ne déclenche aucun paiement.</p>
   </section>;
 }
