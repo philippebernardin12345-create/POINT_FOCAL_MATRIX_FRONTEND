@@ -1,11 +1,11 @@
 import { supabase } from "./supabase";
 import type { RegistrationDetails } from "../components/Web3Registration";
-import { signInWithMatrixWallet } from "./web3Auth";
+import { signInWithMatrixWallet, type Provider } from "./web3Auth";
 
-export async function registerMatrixWallet(details: RegistrationDetails, captchaToken: string) {
+export async function registerMatrixWallet(details: RegistrationDetails, captchaToken: string, wallet?: Provider) {
   if (!supabase) throw new Error("Supabase non configuré.");
   if (!captchaToken.trim()) throw new Error("Vérification de sécurité requise.");
-  const session = await signInWithMatrixWallet();
+  const session = await signInWithMatrixWallet(wallet);
   try {
     // The Edge Function must independently validate the JWT, CAPTCHA,
     // verified Web3 identity and invitation before atomic profile creation.
