@@ -19,6 +19,16 @@ export async function signInWithMatrixWallet(selectedWallet?: Provider) {
   if (!isBsc(await wallet.request({ method: "eth_chainId" }))) {
     throw new Error("Le réseau BNB Smart Chain n'est pas actif.");
   }
+  const readAccount = async () => {
+    const accounts = await wallet.request({ method: "eth_accounts" });
+    const address = Array.isArray(accounts) ? accounts[0] : undefined;
+    if (typeof address !== "string" || !/^0x[0-9a-f]{40}$/i.test(address)) {
+      throw new Error("Aucun portefeuille valide connecté.");
+    }
+    return address.toLowerCase();
+  };
+  await wallet.request({ method: "eth_requestAccounts" });
+  const initialAddress = await readAccount();
   const { data, error } = await supabase.auth.signInWithWeb3({
     chain: "ethereum",
     wallet,
@@ -28,6 +38,7 @@ export async function signInWithMatrixWallet(selectedWallet?: Provider) {
   if (!data.session) throw new Error("Session Web3 non créée.");
   try {
     if (!isBsc(await wallet.request({ method: "eth_chainId" }))) throw new Error("Le réseau a changé pendant la connexion.");
+    if (await readAccount() !== initialAddress) throw new Error("Le portefeuille a changé pendant la connexion.");
   } catch (error) {
     await supabase.auth.signOut({ scope: "local" });
     throw error;
