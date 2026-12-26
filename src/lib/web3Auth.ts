@@ -1,8 +1,7 @@
 import { supabase } from "./supabase";
 
-export type Provider = {
-  request(args: { method: string; params?: unknown[] }): Promise<unknown>;
-};
+type Web3Credentials = Parameters<NonNullable<typeof supabase>["auth"]["signInWithWeb3"]>[0];
+export type Provider = Exclude<Extract<Web3Credentials, { chain: "ethereum"; wallet?: unknown }>["wallet"], undefined>;
 
 export async function signInWithMatrixWallet(selectedWallet?: Provider) {
   if (!supabase) throw new Error("Supabase non configuré.");
