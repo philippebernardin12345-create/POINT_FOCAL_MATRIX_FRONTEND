@@ -21,11 +21,11 @@ export default function Web3PreviewGate({ siteKey, getWallet }: { siteKey: strin
       {mode === "register" ? "Déjà membre ? Se connecter" : "Créer un compte"}
     </button>
     {mode === "register" && <Web3Turnstile key={captchaVersion} siteKey={siteKey} onToken={setCaptchaToken}/>}
-    {mode === "register" ? <Web3Registration register={async details => {
+    {mode === "register" ? <Web3Registration captchaReady={Boolean(captchaToken)} register={async details => {
+      if (!captchaToken) throw new Error("Terminez la vérification de sécurité.");
       setRegistering(true);
       setMessage("");
       try {
-        if (!captchaToken) throw new Error("Terminez la vérification de sécurité.");
         await registerMatrixWallet(details, captchaToken, await getWallet?.());
         setMessage("Profil confirmé. Accès au tableau de bord non activé dans cet aperçu.");
       } finally { resetCaptcha(); setRegistering(false); }
