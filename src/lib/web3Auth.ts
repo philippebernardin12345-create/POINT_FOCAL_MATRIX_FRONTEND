@@ -27,8 +27,11 @@ export async function signInWithMatrixWallet(selectedWallet?: Provider) {
     }
     return address.toLowerCase();
   };
-  await wallet.request({ method: "eth_requestAccounts" });
+  if (!selectedWallet) await wallet.request({ method: "eth_requestAccounts" });
   const initialAddress = await readAccount();
+  if ("address" in wallet && typeof wallet.address === "string" && wallet.address.toLowerCase() !== initialAddress) {
+    throw new Error("Le compte WalletConnect a changé. Reconnectez le portefeuille.");
+  }
   const { data, error } = await supabase.auth.signInWithWeb3({
     chain: "ethereum",
     wallet,
