@@ -2,6 +2,8 @@ name: Web3 preview checks
 on:
   push:
     branches: [feature/web3-auth]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
