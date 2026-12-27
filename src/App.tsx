@@ -1,8 +1,84 @@
 import { useEffect, useState } from "react";
+import { supabase } from "./lib/supabase";
+
+type MemberProfile = { display_name: string; member_code: string; account_status: string; wallet_address: string | null; wallet_network: string | null };
+function MemberProfilePanel({ editable = false }: { editable?: boolean }) {
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [feedback, setFeedback] = useState("");
+  async function saveName() {
+    const client = supabase;
+    const value = name.trim();
+    if (!client || busy || !value || value.length > 80) return;
+    setBusy(true); setFeedback("");
+    try {
+      const { data: auth, error: authError } = await client.auth.getUser();
+      if (authError || !auth.user) throw new Error("Session");
+      const { data, error } = await client.from("member_profiles").update({ display_name: value }).eq("id", auth.user.id).select("display_name").single();
+      if (error || !data) throw new Error("Update");
+      setEditing(false); setFeedback("Nom enregistré."); setAttempt(n => n + 1);
+    } catch { setFeedback("Modification impossible. Réessayez."); } finally { setBusy(false); }
+  }
+  const [profile, setProfile] = useState<MemberProfile | null>(null);
+  const [status, setStatus] = useState("Chargement du profil…");
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    const client = supabase;
+    setProfile(null);
+    setStatus("Chargement du profil…");
+    async function load() {
+      if (!client) { if (alive) setStatus("Connexion non configurée."); return; }
+      try {
+        const { data: auth, error: authError } = await client.auth.getUser();
+        if (authError || !auth.user) { if (alive) setStatus("Session non vérifiée."); return; }
+        const { data, error } = await client.from("member_profiles").select("display_name,member_code,account_status,wallet_address,wallet_network").eq("id", auth.user.id).maybeSingle();
+        if (!alive) return;
+        if (error) { setStatus("Impossible de charger le profil."); return; }
+        if (!data) { setStatus("Profil introuvable."); return; }
+        setProfile(data as MemberProfile); setStatus("");
+      } catch { if (alive) setStatus("Connexion indisponible."); }
+    }
+    void load();
+    return () => { alive = false; };
+  }, [attempt]);
+  return <section className="panel"><h2>Mon profil</h2>{profile ? <dl style={{overflowWrap:"anywhere"}}><dt>Nom</dt><dd>{profile.display_name}</dd><dt>Code membre</dt><dd>{profile.member_code}</dd><dt>Statut administratif</dt><dd>{profile.account_status}</dd><dt>Portefeuille enregistré</dt><dd>{profile.wallet_address || "Non renseigné"}</dd><dt>Réseau enregistré</dt><dd>{profile.wallet_network || "Non renseigné"}</dd></dl> : <p role="status">{status}</p>}<button type="button" className="text-button" onClick={() => setAttempt(n => n + 1)}>Actualiser le profil</button>{editable && profile && (editing ? <form onSubmit={e => { e.preventDefault(); void saveName(); }}><label>Nom d’affichage<input value={name} onChange={e => setName(e.target.value)} required maxLength={80} disabled={busy} /></label><button type="submit" disabled={busy || !name.trim()}>Enregistrer</button><button type="button" disabled={busy} onClick={() => setEditing(false)}>Annuler</button></form> : <button type="button" className="text-button" onClick={() => {setName(profile.display_name); setEditing(true); setFeedback("");}}>Modifier mon profil</button>)}{feedback && <p role="status">{feedback}</p>}<p>Le statut administratif ne confirme pas un paiement. Seul le nom est modifiable ici.</p></section>;
+}
+
+function AccountSecurityPanel() {
+  const [email, setEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  async function request(kind: "email" | "password") {
+    const client = supabase;
+    if (!client || busy) return;
+    setBusy(true); setMessage("");
+    try {
+      const { data, error } = await client.auth.getUser();
+      if (error || !data.user?.email) throw new Error("Session");
+      if (kind === "password") {
+        const result = await client.auth.resetPasswordForEmail(data.user.email, { redirectTo: window.location.origin + "/?auth=recovery" });
+        if (result.error) throw result.error;
+        setMessage("Un lien de réinitialisation a été demandé pour votre adresse actuelle.");
+      } else {
+        const next = email.trim().toLowerCase();
+        if (!next || next === data.user.email.toLowerCase()) { setMessage("Saisissez une nouvelle adresse différente."); return; }
+        const result = await client.auth.updateUser({ email: next }, { emailRedirectTo: window.location.origin });
+        if (result.error) throw result.error;
+        setMessage("Demande enregistrée. Suivez les instructions de confirmation envoyées par e-mail.");
+        setEmail("");
+      }
+    } catch { setMessage("Demande impossible. Vérifiez votre connexion ou reconnectez-vous."); } finally { setBusy(false); }
+  }
+  return <section className="panel"><h2>Sécurité du compte</h2><h3>Mot de passe</h3><p>Demandez un lien de réinitialisation à votre adresse actuelle.</p><button type="button" disabled={busy} onClick={() => void request("password")}>Envoyer le lien</button><h3>Adresse e-mail</h3><form onSubmit={e => {e.preventDefault(); void request("email");}}><label>Nouvelle adresse<input type="email" autoComplete="email" required value={email} disabled={busy} onChange={e => setEmail(e.target.value)} /></label><button type="submit" disabled={busy}>Demander la modification</button></form><p role="status">{message}</p></section>;
+}
 
 type SectionId =
   | "overview"
   | "pay"
+  | "line1"
+  | "line2"
   | "level"
   | "bonus"
   | "withdraw"
@@ -15,7 +91,9 @@ type SectionId =
 const navigation: { id: SectionId; label: string; icon: string }[] = [
   { id: "overview", label: "Vue générale", icon: "⌂" },
   { id: "pay", label: "Effectuer un paiement", icon: "↗" },
-  { id: "level", label: "Mon niveau et mes dons", icon: "▤" },
+  { id: "line1", label: "Ligne 1", icon: "Ⅰ" },
+  { id: "line2", label: "Ligne 2", icon: "Ⅱ" },
+  { id: "level", label: "Comptes et positions", icon: "▤" },
   { id: "bonus", label: "Bonus de parrainage", icon: "✳" },
   { id: "withdraw", label: "Retrait", icon: "⇧" },
   { id: "transactions", label: "Transactions", icon: "↔" },
@@ -28,7 +106,9 @@ const navigation: { id: SectionId; label: string; icon: string }[] = [
 const titles: Record<SectionId, string> = {
   overview: "Vue générale",
   pay: "Effectuer un paiement",
-  level: "Mon niveau et mes dons",
+  line1: "Ligne 1",
+  line2: "Ligne 2",
+  level: "Comptes et positions",
   bonus: "Bonus de parrainage",
   withdraw: "Retrait",
   transactions: "Transactions",
@@ -151,10 +231,10 @@ function App() {
               <h1>{titles[active]}</h1>
               <p className="subheading">Bienvenue dans votre espace POINT FOCAL MATRIX.</p>
             </div>
-            <div className="secure-label"><span>✓</span> Espace sécurisé</div>
+            <div className="secure-label"><span>✓</span> Espace membre</div>
           </div>
 
-          {active === "overview" ? <Overview onNavigate={selectSection} platformText={platformText} /> : <SectionPage section={active} platformText={platformText} />}
+          {active === "overview" ? <Overview onNavigate={selectSection} platformText={platformText} /> : <SectionPage section={active} platformText={platformText} language={language} onLanguageChange={setLanguage} />}
           <footer className="footer">
             <span>© {new Date().getFullYear()} POINT FOCAL MATRIX</span>
             <span>Une plateforme · Un parcours · Des opportunités</span>
@@ -186,10 +266,11 @@ function Overview({ onNavigate, platformText }: { onNavigate: (id: SectionId) =>
         </div>
       </section>
 
+      <MemberProfilePanel />
       <div className="section-heading"><div><h2>Mon tableau de bord</h2><p>Les données réelles apparaîtront après connexion au backend.</p></div><span className="live-tag">APERÇU</span></div>
 
       <section className="stats-grid">
-        <InfoCard label="NIVEAU ACTUEL" value="—" detail="En attente des données du compte" icon="▤" />
+        <InfoCard label="STATUT DU COMPTE" value="—" detail="En attente des données du compte" icon="▤" />
         <InfoCard label="SOLDE DISPONIBLE" value="— BNB" detail="Solde à récupérer depuis le backend" icon="◈" />
         <InfoCard label="BONUS DE PARRAINAGE" value="— BNB" detail="Calculé par le système" icon="✳" />
         <InfoCard label="FILLEULS PERSONNELS" value="—" detail="Nombre confirmé par le serveur" icon="♧" />
@@ -201,8 +282,8 @@ function Overview({ onNavigate, platformText }: { onNavigate: (id: SectionId) =>
           <div className="empty-state">
             <div className="empty-icon">▥</div>
             <strong>Votre progression sera affichée ici</strong>
-            <p>Les niveaux, dons et conditions seront chargés depuis les données officielles de votre compte.</p>
-            <button className="text-button" onClick={() => onNavigate("level")}>Consulter les niveaux <span>→</span></button>
+            <p>Les comptes, positions et statuts seront chargés depuis les données officielles de votre compte.</p>
+            <button className="text-button" onClick={() => onNavigate("level")}>Consulter mes positions <span>→</span></button>
           </div>
         </div>
         <div className="panel quick-panel">
@@ -221,26 +302,30 @@ function InfoCard({ label, value, detail, icon }: { label: string; value: string
   return <article className="stat-card"><div className="stat-top"><span>{label}</span><i>{icon}</i></div><strong className="stat-value">{value}</strong><small>{detail}</small></article>;
 }
 
-function SectionPage({ section, platformText }: { section: SectionId; platformText: { button: string; subtitle: string } }) {
+function SectionPage({ section, platformText, language, onLanguageChange }: { section: SectionId; platformText: { button: string; subtitle: string }; language: string; onLanguageChange: (value: string) => void }) {
   const descriptions: Record<SectionId, string> = {
     overview: "",
     pay: "Les instructions de paiement en BNB sur BNB Smart Chain seront affichées ici après raccordement au backend et au contrat.",
-    level: "Consultez votre niveau, les dons attendus et les conditions de progression calculées par le système.",
+    line1: "Les données de cette ligne ne sont pas encore disponibles.",
+    line2: "Les données de cette ligne ne sont pas encore disponibles.",
+    level: "Consultez les comptes et positions associés à votre profil.",
     bonus: "Retrouvez les bonus de parrainage confirmés et leur historique.",
     withdraw: "Les informations de retrait, les frais éventuels et le statut des demandes seront affichés ici.",
     transactions: "Consultez l'historique vérifié de vos opérations et leurs confirmations blockchain.",
     referrals: "Retrouvez les membres inscrits directement via votre lien d’invitation.",
-    guide: "Le guide expliquera l'inscription, les paiements, les niveaux, les règles et la sécurité.",
+    guide: "Le guide présente les précautions de sécurité et les informations de compte.",
     settings: "Gérez vos informations de compte et vos préférences.",
     "point-focal": "Accédez gratuitement à la plateforme officielle POINT FOCAL sur pointfocalapp.com.",
   };
+  if (section === "settings") return <><section className="panel"><h2>Préférences de cet appareil</h2><label htmlFor="settings-language">Langue préférée</label><div className="language-control"><select id="settings-language" value={language} onChange={(event) => onLanguageChange(event.target.value)}>{languages.map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select></div><p>Cette préférence est enregistrée sur cet appareil. La traduction intégrale de l’interface reste à compléter.</p><button type="button" className="text-button" onClick={() => onLanguageChange("fr")}>Rétablir le français</button></section><MemberProfilePanel editable /><AccountSecurityPanel /></>;
+  if (section === "point-focal") return <section className="placeholder-panel"><h2>Plateforme POINT FOCAL</h2><a className="community-button community-button-large" href={platformUrl} target="_blank" rel="noopener noreferrer"><strong>{platformText.button}</strong><small>{platformText.subtitle}</small></a></section>;
+  if (section === "guide") return <section className="panel"><h2>Guide de sécurité</h2><p>Ne communiquez jamais votre phrase de récupération, votre clé privée ou votre mot de passe. Vérifiez le réseau et le destinataire avant toute transaction. Aucun rendement n’est garanti.</p><p>Les opérations financières ne sont pas disponibles dans cette interface de préparation.</p></section>;
   return (
     <section className="placeholder-panel">
       <div className="placeholder-icon">{navigation.find((item) => item.id === section)?.icon}</div>
       <div className="eyebrow">MODULE EN PRÉPARATION</div>
       <h2>{titles[section]}</h2>
       <p>{descriptions[section]}</p>
-      {section === "point-focal" && <a className="community-button community-button-large" href={platformUrl} target="_blank" rel="noopener noreferrer"><strong>{platformText.button}</strong><small>{platformText.subtitle}</small></a>}
       <div className="module-status"><span /> Interface en construction — connexion backend à venir</div>
     </section>
   );
