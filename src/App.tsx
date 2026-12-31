@@ -2,6 +2,139 @@ import { useEffect, useState } from "react";
 import { supabase } from "./lib/supabase";
 
 type MemberProfile = { display_name: string; member_code: string; account_status: string; wallet_address: string | null; wallet_network: string | null };
+
+type DashboardPosition = {
+  position_id: string;
+  member_code: string;
+  display_name: string;
+  line: "L1" | "L2";
+  status: string;
+  gains_l1: number;
+  gains_l2: number;
+  total_gains: number;
+  permanent_role: string | null;
+  entry_mode: string;
+  created_at: string;
+  queued_l1_at: string | null;
+  entered_l1_at: string | null;
+  queued_l2_at: string | null;
+  entered_l2_at: string | null;
+  closed_at: string | null;
+};
+
+function formatDate(value: string | null) {
+  if (!value) return "—";
+  try { return new Date(value).toLocaleString("fr-FR"); } catch { return value; }
+}
+
+function statusLabel(status: string) {
+  switch (status) {
+    case "unpaid": return "Non payée";
+    case "waiting_l1": return "En file d’attente L1 (FIFO)";
+    case "in_l1": return "Active en L1";
+    case "waiting_l2": return "En file d’attente L2 (FIFO)";
+    case "in_l2": return "Active en L2";
+    case "closed": return "Clôturée";
+    case "cancelled": return "Annulée";
+    default: return status;
+  }
+}
+
+function entryLabel(mode: string) {
+  switch (mode) {
+    case "SELF": return "Personnel (SELF)";
+    case "KM": return "Koma Mopao (KM)";
+    case "SURPLUS_GAZ": return "Surplus de gaz";
+    case "PACK": return "Pack";
+    case "REPOSITIONNEMENT": return "Repositionnement";
+    default: return mode;
+  }
+}
+
+function MemberPositionsPanel() {
+  const [positions, setPositions] = useState<DashboardPosition[]>([]);
+  const [status, setStatus] = useState("Chargement des positions…");
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    const client = supabase;
+    setStatus("Chargement des positions…");
+    async function load() {
+      if (!client) { if (alive) setStatus("Connexion non configurée."); return; }
+      try {
+        const { data: auth, error: authError } = await client.auth.getUser();
+        if (authError || !auth.user) { if (alive) setStatus("Session non vérifiée."); return; }
+        const { data, error } = await client
+          .from("v_member_positions_dashboard")
+          .select("position_id,member_code,display_name,line,status,gains_l1,gains_l2,total_gains,permanent_role,entry_mode,created_at,queued_l1_at,entered_l1_at,queued_l2_at,entered_l2_at,closed_at")
+          .order("created_at", { ascending: true });
+        if (!alive) return;
+        if (error) { setStatus("Impossible de charger les positions."); return; }
+        setPositions((data as DashboardPosition[]) || []);
+        setStatus("");
+      } catch { if (alive) setStatus("Connexion indisponible."); }
+    }
+    void load();
+    return () => { alive = false; };
+  }, [attempt]);
+
+  const activeCount = positions.filter(p => ["waiting_l1", "in_l1", "waiting_l2", "in_l2"].includes(p.status)).length;
+  const closedCount = positions.filter(p => p.status === "closed").length;
+  const totalGains = positions.reduce((sum, p) => sum + Number(p.total_gains || 0), 0);
+  const role = positions[0]?.permanent_role || null;
+
+  return (
+    <>
+      <div className="section-heading">
+        <div>
+          <h2>Comptes et positions</h2>
+          <p>Données officielles chargées depuis le backend.</p>
+        </div>
+        <span className="live-tag">TEMPS RÉEL</span>
+      </div>
+
+      <section className="stats-grid">
+        <InfoCard label="POSITIONS" value={String(positions.length)} detail="Total de vos positions" icon="▤" />
+        <InfoCard label="ACTIVES / EN FILE" value={String(activeCount)} detail="L1 et L2" icon="↗" />
+        <InfoCard label="CLÔTURÉES" value={String(closedCount)} detail="Parcours terminés" icon="✓" />
+        <InfoCard label="GAINS TOTAUX" value={`${totalGains} G`} detail="Unités de gain (0,0036 BNB)" icon="◈" />
+      </section>
+
+      {role && (
+        <div className="notice">
+          <span>★</span>
+          <p><strong>Statut permanent :</strong> {role === "root" ? "Racine" : "Leader du prélancement"}.</p>
+        </div>
+      )}
+
+      <section className="panel">
+        <h2>Mes positions</h2>
+        {status && <p role="status">{status}</p>}
+        {!status && positions.length === 0 && <p>Aucune position pour le moment.</p>}
+        {positions.map((p) => (
+          <div key={p.position_id} style={{ borderTop: "1px solid rgba(255,255,255,0.08)", padding: "0.75rem 0" }}>
+            <dl style={{ overflowWrap: "anywhere" }}>
+              <dt>Position</dt><dd>{p.position_id}</dd>
+              <dt>Ligne</dt><dd>{p.line}</dd>
+              <dt>Statut</dt><dd>{statusLabel(p.status)}</dd>
+              <dt>Mode d’entrée</dt><dd>{entryLabel(p.entry_mode)}</dd>
+              <dt>Gains L1</dt><dd>{p.gains_l1} / 2</dd>
+              <dt>Gains L2</dt><dd>{p.gains_l2} / 15</dd>
+              <dt>Total gains</dt><dd>{p.total_gains}</dd>
+              <dt>Mise en file L1</dt><dd>{formatDate(p.queued_l1_at)}</dd>
+              {p.closed_at && <><dt>Clôturée le</dt><dd>{formatDate(p.closed_at)}</dd></>}
+            </dl>
+          </div>
+        ))}
+        <button type="button" className="text-button" onClick={() => setAttempt(n => n + 1)}>
+          Actualiser les positions
+        </button>
+      </section>
+    </>
+  );
+}
+
 function MemberProfilePanel({ editable = false }: { editable?: boolean }) {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState("");
@@ -319,6 +452,7 @@ function SectionPage({ section, platformText, language, onLanguageChange }: { se
   };
   if (section === "settings") return <><section className="panel"><h2>Préférences de cet appareil</h2><label htmlFor="settings-language">Langue préférée</label><div className="language-control"><select id="settings-language" value={language} onChange={(event) => onLanguageChange(event.target.value)}>{languages.map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select></div><p>Cette préférence est enregistrée sur cet appareil. La traduction intégrale de l’interface reste à compléter.</p><button type="button" className="text-button" onClick={() => onLanguageChange("fr")}>Rétablir le français</button></section><MemberProfilePanel editable /><AccountSecurityPanel /></>;
   if (section === "point-focal") return <section className="placeholder-panel"><h2>Plateforme POINT FOCAL</h2><a className="community-button community-button-large" href={platformUrl} target="_blank" rel="noopener noreferrer"><strong>{platformText.button}</strong><small>{platformText.subtitle}</small></a></section>;
+  if (section === "level") return <MemberPositionsPanel />;
   if (section === "guide") return <section className="panel"><h2>Guide de sécurité</h2><p>Ne communiquez jamais votre phrase de récupération, votre clé privée ou votre mot de passe. Vérifiez le réseau et le destinataire avant toute transaction. Aucun rendement n’est garanti.</p><p>Les opérations financières ne sont pas disponibles dans cette interface de préparation.</p></section>;
   return (
     <section className="placeholder-panel">
