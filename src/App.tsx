@@ -138,24 +138,51 @@ function MemberPositionsPanel() {
 function MemberProfilePanel({ editable = false }: { editable?: boolean }) {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState("");
+  const [wallet, setWallet] = useState("");
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState("");
-  async function saveName() {
+
+  async function saveProfile() {
     const client = supabase;
     const value = name.trim();
+    const walletValue = wallet.trim();
+
     if (!client || busy || !value || value.length > 80) return;
+
+    if (!/^0x[a-fA-F0-9]{40}$/.test(walletValue)) {
+      setFeedback("Adresse BEP-20 invalide : 42 caractères, commençant par 0x, chiffres et lettres A-F uniquement (pas de lettre O).");
+      return;
+    }
+
     setBusy(true); setFeedback("");
     try {
       const { data: auth, error: authError } = await client.auth.getUser();
       if (authError || !auth.user) throw new Error("Session");
-      const { data, error } = await client.from("member_profiles").update({ display_name: value }).eq("id", auth.user.id).select("display_name").single();
+      const { data, error } = await client
+        .from("member_profiles")
+        .update({
+          display_name: value,
+          wallet_address: walletValue,
+          wallet_network: "BEP-20"
+        })
+        .eq("id", auth.user.id)
+        .select("display_name, wallet_address")
+        .single();
       if (error || !data) throw new Error("Update");
-      setEditing(false); setFeedback("Nom enregistré."); setAttempt(n => n + 1);
-    } catch { setFeedback("Modification impossible. Réessayez."); } finally { setBusy(false); }
+      setEditing(false);
+      setFeedback("Profil enregistré.");
+      setAttempt(n => n + 1);
+    } catch {
+      setFeedback("Modification impossible. Réessayez.");
+    } finally {
+      setBusy(false);
+    }
   }
+
   const [profile, setProfile] = useState<MemberProfile | null>(null);
   const [status, setStatus] = useState("Chargement du profil…");
   const [attempt, setAttempt] = useState(0);
+
   useEffect(() => {
     let alive = true;
     const client = supabase;
@@ -176,7 +203,61 @@ function MemberProfilePanel({ editable = false }: { editable?: boolean }) {
     void load();
     return () => { alive = false; };
   }, [attempt]);
-  return <section className="panel"><h2>Mon profil</h2>{profile ? <dl style={{overflowWrap:"anywhere"}}><dt>Nom</dt><dd>{profile.display_name}</dd><dt>Code membre</dt><dd>{profile.member_code}</dd><dt>Statut administratif</dt><dd>{profile.account_status}</dd><dt>Portefeuille enregistré</dt><dd>{profile.wallet_address || "Non renseigné"}</dd><dt>Réseau enregistré</dt><dd>{profile.wallet_network || "Non renseigné"}</dd></dl> : <p role="status">{status}</p>}<button type="button" className="text-button" onClick={() => setAttempt(n => n + 1)}>Actualiser le profil</button>{editable && profile && (editing ? <form onSubmit={e => { e.preventDefault(); void saveName(); }}><label>Nom d’affichage<input value={name} onChange={e => setName(e.target.value)} required maxLength={80} disabled={busy} /></label><button type="submit" disabled={busy || !name.trim()}>Enregistrer</button><button type="button" disabled={busy} onClick={() => setEditing(false)}>Annuler</button></form> : <button type="button" className="text-button" onClick={() => {setName(profile.display_name); setEditing(true); setFeedback("");}}>Modifier mon profil</button>)}{feedback && <p role="status">{feedback}</p>}<p>Le statut administratif ne confirme pas un paiement. Seul le nom est modifiable ici.</p></section>;
+
+  return (
+    <section className="panel">
+      <h2>Mon profil</h2>
+      {profile ? (
+        <dl style={{ overflowWrap: "anywhere" }}>
+          <dt>Nom</dt><dd>{profile.display_name}</dd>
+          <dt>Code membre</dt><dd>{profile.member_code}</dd>
+          <dt>Statut administratif</dt><dd>{profile.account_status}</dd>
+          <dt>Portefeuille enregistré</dt><dd>{profile.wallet_address || "Non renseigné"}</dd>
+          <dt>Réseau enregistré</dt><dd>{profile.wallet_network || "Non renseigné"}</dd>
+        </dl>
+      ) : (
+        <p role="status">{status}</p>
+      )}
+      <button type="button" className="text-button" onClick={() => setAttempt(n => n + 1)}>
+        Actualiser le profil
+      </button>
+      {editable && profile && (
+        editing ? (
+          <form onSubmit={e => { e.preventDefault(); void saveProfile(); }}>
+            <label>
+              Nom d’affichage
+              <input value={name} onChange={e => setName(e.target.value)} required maxLength={80} disabled={busy} />
+            </label>
+            <label>
+              Adresse portefeuille (BEP-20)
+              <input
+                value={wallet}
+                onChange={e => setWallet(e.target.value.trim())}
+                placeholder="0x…"
+                required
+                minLength={42}
+                maxLength={42}
+                pattern="0x[0-9a-fA-F]{40}"
+                title="42 caractères : 0x suivi de 40 caractères hexadécimaux (0-9, A-F)."
+                disabled={busy}
+              />
+            </label>
+            <button type="submit" disabled={busy || !name.trim()}>Enregistrer</button>
+            <button type="button" disabled={busy} onClick={() => { setEditing(false); setFeedback(""); }}>Annuler</button>
+          </form>
+        ) : (
+          <button type="button" className="text-button" onClick={() => {
+            setName(profile.display_name);
+            setWallet(profile.wallet_address || "");
+            setEditing(true);
+            setFeedback("");
+          }}>Modifier mon profil</button>
+        )
+      )}
+      {feedback && <p role="status">{feedback}</p>}
+      <p>Le statut administratif ne confirme pas un paiement. Le nom et l’adresse BEP-20 sont modifiables ici.</p>
+    </section>
+  );
 }
 
 function AccountSecurityPanel() {
