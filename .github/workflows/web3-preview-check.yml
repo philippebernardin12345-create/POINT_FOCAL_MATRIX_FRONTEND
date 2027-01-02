@@ -1,0 +1,26 @@
+name: Web3 preview checks
+on:
+  push:
+    branches: [feature/web3-auth]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+      - run: npm run build
+      - name: WalletConnect runtime import smoke test
+        run: |
+          node --input-type=module -e 'const { EthereumProvider } = await import("@walletconnect/ethereum-provider"); if (typeof EthereumProvider?.init !== "function") throw new Error("WalletConnect init unavailable"); console.log("WalletConnect runtime import OK")'
+      - name: Bundle actual Web3 preview component
+        run: |
+          node --input-type=module -e 'import { build } from "vite"; await build({ build: { outDir: "dist-web3-smoke", lib: { entry: "src/components/Web3WalletPreview.tsx", formats: ["es"], fileName: "web3-preview" } } })'
